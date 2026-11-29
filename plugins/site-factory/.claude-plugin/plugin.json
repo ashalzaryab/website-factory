@@ -1,0 +1,41 @@
+{
+  "name": "site-factory",
+  "description": "Turns Claude Code into a website studio: researched, story-led sites designed from scratch for each business, checked for search, speed, accessibility and security, and handed over in the client's name.",
+  "author": {
+    "name": "Ashal Zaryab"
+  },
+  "displayName": "Website Factory",
+  "version": "1.0.0",
+  "homepage": "https://github.com/ashalzaryab/website-factory#readme",
+  "repository": "https://github.com/ashalzaryab/website-factory",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "claude-code-plugin",
+    "website-builder",
+    "web-design",
+    "landing-page",
+    "nextjs",
+    "seo",
+    "local-seo",
+    "accessibility",
+    "security",
+    "performance",
+    "copywriting",
+    "client-handover",
+    "agency"
+  ],
+  "documentationUrl": "https://github.com/ashalzaryab/website-factory/blob/main/docs/HOW-TO-START-A-SITE.md",
+  "supportUrl": "https://github.com/ashalzaryab/website-factory/issues",
+  "network": {
+    "hosts": [
+      "registry.npmjs.org",
+      "cdn.playwright.dev",
+      "playwright.download.prss.microsoft.com",
+      "21st.dev",
+      "cdn.21st.dev",
+      "api.openai.com",
+      "api.github.com"
+    ]
+  }
+}

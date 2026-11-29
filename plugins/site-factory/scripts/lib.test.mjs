@@ -1,0 +1,24 @@
+// Self-check for lib.mjs workspace detection. Run: node lib.test.mjs
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+process.env.XDG_CONFIG_HOME = fs.mkdtempSync(path.join(os.tmpdir(), "sf-lib-"));
+const { findWorkspace, findWorkspaceUnchecked, findSite, factoryDirs, trustWorkspace } = await import("./lib.mjs");
+let failed = 0; const check = (n, c) => { console.log(`${c ? "ok  " : "FAIL"} ${n}`); if (!c) failed++; };
+const mk = (...p) => { const d = path.join(...p); fs.mkdirSync(d, { recursive: true }); return d; };
+const a = fs.realpathSync(mk(fs.mkdtempSync(path.join(os.tmpdir(), "ws-a-")))); fs.mkdirSync(path.join(a, "factory")); fs.writeFileSync(path.join(a, "factory", "LEDGER.md"), "# Ledger\n");
+const b = fs.realpathSync(mk(fs.mkdtempSync(path.join(os.tmpdir(), "ws-b-")))); mk(b, "website-factory"); fs.writeFileSync(path.join(b, "website-factory", "LEDGER.md"), "# Ledger\n");
+const site = mk(a, "own", "x");
+check("factory/LEDGER.md marks a workspace", findWorkspaceUnchecked(site) === a);
+check("website-factory/LEDGER.md still marks one", findWorkspaceUnchecked(path.join(b, "website-factory")) === b);
+check("unregistered workspace is ignored", findWorkspace(site) === null);
+trustWorkspace(a);
+check("registered workspace is found", findWorkspace(site) === a);
+check("factoryDirs lists factory/", JSON.stringify(factoryDirs(a)) === JSON.stringify([path.join(a, "factory")]));
+check("factoryDirs lists both when both exist", factoryDirs(b).length === 1 && (mk(b, "factory"), factoryDirs(b).length === 2));
+const pkg = (d) => { fs.writeFileSync(path.join(d, "package.json"), "{}"); return d; };
+const s1 = pkg(mk(a, "own", "factory", "site1"));
+check("a site under a folder named factory is still a site", findSite(s1, a) === s1);
+check("<ws>/factory/x is not a site", findSite(pkg(mk(a, "factory", "x")), a) === null);
+check("<ws>/website-factory/x is not a site", findSite(pkg(mk(b, "website-factory", "x")), b) === null);
+console.log(failed ? `${failed} failed` : "all passed"); process.exit(failed ? 1 : 0);

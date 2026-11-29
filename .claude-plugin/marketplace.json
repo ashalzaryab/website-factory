@@ -1,0 +1,29 @@
+{
+  "name": "site-factory",
+  "description": "Website Factory: a Claude Code plugin that builds an original, researched website for every business.",
+  "owner": {
+    "name": "Ashal Zaryab"
+  },
+  "plugins": [
+    {
+      "name": "site-factory",
+      "source": "./plugins/site-factory",
+      "description": "Turns Claude Code into a website studio: researched, story-led sites designed from scratch for each business, checked for search, speed, accessibility and security, and handed over in the client's name.",
+      "category": "design",
+      "tags": [
+        "website-builder",
+        "web-design",
+        "landing-page",
+        "nextjs",
+        "seo",
+        "local-seo",
+        "accessibility",
+        "security",
+        "performance",
+        "copywriting",
+        "client-handover",
+        "agency"
+      ]
+    }
+  ]
+}

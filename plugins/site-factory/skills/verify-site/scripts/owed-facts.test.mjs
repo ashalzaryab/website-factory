@@ -1,0 +1,32 @@
+// Self-check for owed-facts.mjs on a throwaway site folder. Run: node owed-facts.test.mjs
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "owed-facts.mjs");
+const site = fs.mkdtempSync(path.join(os.tmpdir(), "owed-"));
+fs.writeFileSync(path.join(site, "package.json"), "{}");
+fs.mkdirSync(path.join(site, "lib", "site"), { recursive: true });
+fs.writeFileSync(path.join(site, "lib", "site", "owed.ts"), 'export const owed = (what: string, ask = "the client") => ({ owed: what, ask });');
+fs.writeFileSync(path.join(site, "lib", "content.ts"), 'export const b = { phone: owed("phone number", "BRIEF S5"), town: owed("town") };');
+const run = (...a) => spawnSync(process.execPath, [script, site, ...a], { encoding: "utf8" });
+let failed = 0; const check = (n, c) => { if (!c) { failed++; console.log(`FAIL ${n}`); } };
+let r = run();
+check("report lists both", r.status === 0 && r.stdout.includes("phone number (ask: BRIEF S5)") && r.stdout.includes("town (ask: the client)"));
+check("helper file not listed", !r.stdout.includes("owed.ts"));
+check("launch blocked", run("--launch").status === 1);
+fs.writeFileSync(path.join(site, "BRIEF.md"), "Launch without: phone number\nLaunch without: town\n");
+check("launch passes when waived", run("--launch").status === 0);
+fs.writeFileSync(path.join(site, "lib", "old.ts"), 'export const a = "12 Example Street"; // LAUNCH NOTE: example address');
+r = run("--launch");
+check("old-style placeholder blocks launch", r.status === 1 && r.stdout.includes("example address"));
+fs.writeFileSync(path.join(site, "BRIEF.md"), "## Still owed by the owner\n- The town served (S2).\n- ~~Logo~~\n- \n\n## Ideas offered\n- not owed\nLaunch without: phone number\nLaunch without: town\n");
+fs.rmSync(path.join(site, "lib", "old.ts"));
+r = run();
+check("lists BRIEF.md owed items, labelled", r.stdout.includes('From BRIEF.md "Still owed by the owner" (1):') && r.stdout.includes("- The town served (S2).") && !r.stdout.includes("Logo") && !r.stdout.includes("not owed"));
+check("BRIEF.md items do not block launch", run("--launch").status === 0);
+check("bad args exit 2", spawnSync(process.execPath, [script, "/nonexistent"]).status === 2);
+console.log(failed ? `${failed} failed` : "all 8 passed");
+process.exit(failed ? 1 : 0);

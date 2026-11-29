@@ -1,0 +1,25 @@
+name: Rule, lesson or feature
+description: Propose a new rule, lesson, check or step.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The failure or gap it addresses
+      description: What goes wrong on built sites today without it.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: A measurement, a source link, or a reproducible example.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: The rule or check, and which skill or reference file it belongs in. Note any existing rule it replaces.
+    validations:
+      required: true
