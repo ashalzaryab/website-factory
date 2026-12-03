@@ -4,6 +4,9 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.0.1]
+- Plugin icon for the plugin directory.
+
 ## [1.0.0]
 First public release.
 - The full site pipeline: intake and startup check, site type and tier, page map, archetype, references, peer gap, story and DNA, direction, conversational features, admin plan, build, verify, scorecard, enrich, fix loop, side by side, secure, copy sign-off, optimise, launch, handover pack, retro.
