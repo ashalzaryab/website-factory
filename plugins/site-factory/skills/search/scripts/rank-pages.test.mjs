@@ -17,12 +17,13 @@ const pbase = `http://127.0.0.1:${priv.address().port}`;
 let privateConns = 0; priv.on("connection", () => privateConns++);
 const sneaky = `<!doctype html><html><body><main><h1>Public page</h1><img src="${pbase}/pixel.png"><iframe src="${pbase}/frame"></iframe><script>fetch("${pbase}/api").catch(()=>{}); new Image().src = "${pbase}/beacon"; window.open("${pbase}/popup"); try { new WebSocket("ws://127.0.0.1:${priv.address().port}/") } catch {}</script></main></body></html>`;
 const seenHosts = new Set();
-const srv = http.createServer((q, r) => { seenHosts.add(String(q.headers.host).split(":")[0]); if (q.url === "/to-private") { r.statusCode = 302; r.setHeader("location", `${pbase}/secret`); return r.end(); } if (q.url === "/hop") { r.statusCode = 301; r.setHeader("location", "/to-private"); return r.end(); } if (q.url === "/to-menu") { r.statusCode = 302; r.setHeader("location", "/menu"); return r.end(); } if (q.url === "/sneaky") { r.setHeader("content-type", "text/html"); return r.end(sneaky); } if (q.url === "/to-search") { r.statusCode = 302; r.setHeader("location", `http://www.google.localhost:${srv.address().port}/search?q=x`); return r.end(); } if (q.url === "/gone") { r.statusCode = 404; return r.end(); } r.setHeader("content-type", "text/html"); r.end(page); });
+const srv = http.createServer((q, r) => { seenHosts.add(String(q.headers.host).split(":")[0]); if (q.url === "/to-private") { r.statusCode = 302; r.setHeader("location", `${pbase}/secret`); return r.end(); } if (q.url === "/hop") { r.statusCode = 301; r.setHeader("location", "/to-private"); return r.end(); } if (q.url === "/to-menu") { r.statusCode = 302; r.setHeader("location", "/menu"); return r.end(); } if (q.url === "/sneaky") { r.setHeader("content-type", "text/html"); return r.end(sneaky); } if (q.url === "/to-search") { r.statusCode = 302; r.setHeader("location", `http://www.google.test:${srv.address().port}/search?q=x`); return r.end(); } if (q.url === "/gone") { r.statusCode = 404; return r.end(); } r.setHeader("content-type", "text/html"); r.end(page); });
 await new Promise((r) => srv.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${srv.address().port}`;
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "rp-")), "new", "dir", "o.md"); // folder does not exist yet
 // The test's first server plays a public site (net.mjs test-only setting); the private one is not listed.
-const env = { ...process.env, SITE_FACTORY_TEST_PUBLIC_ORIGINS: `${base},http://www.google.localhost:${srv.address().port},http://rebind.localhost:${srv.address().port}` };
+const env = { ...process.env, SITE_FACTORY_TEST_PUBLIC_ORIGINS: `${base},http://www.google.test:${srv.address().port},http://rebind.test:${srv.address().port}`,
+  SITE_FACTORY_TEST_HOSTS: "www.google.test=127.0.0.1,rebind.test=127.0.0.1" }; // .test names resolve only through this map: no DNS needed
 const run = (args) => new Promise((res) => { const p = spawn(process.execPath, [script, ...args], { env }); let o = ""; p.stdout.on("data", (d) => (o += d)); p.on("close", (s) => res({ s, o })); });
 let failed = 0;
 let checks = 0;
@@ -41,10 +42,10 @@ check("refuses a search engine", spawnSync(process.execPath, [script, out, "http
 check("creates the output folder", fs.existsSync(out));
 // The fake search engine is listed as public but resolves to this machine, so the fence stops the redirect when it
 // connects (before rank-pages' own search-engine check, which guards real ones).
-check("refuses a redirect to a search engine", (await run([out, `${base}/to-search`])).s === 1 && fs.readFileSync(out, "utf8").includes("blocked") && !seenHosts.has("www.google.localhost"));
+check("refuses a redirect to a search engine", (await run([out, `${base}/to-search`])).s === 1 && fs.readFileSync(out, "utf8").includes("blocked") && !seenHosts.has("www.google.test"));
 // DNS rebinding: a name that passes the up-front check (listed as public here, as a hostile name would look) but
 // resolves to a private address when the browser connects is refused at connection time and never reached.
-check("DNS rebinding: refused when connecting", (await run([out, `http://rebind.localhost:${srv.address().port}/`])).s === 1 && !seenHosts.has("rebind.localhost"));
+check("DNS rebinding: refused when connecting", (await run([out, `http://rebind.test:${srv.address().port}/`])).s === 1 && !seenHosts.has("rebind.test"));
 check("all failing exits 1", (await run([out, `${base}/gone`])).s === 1);
 // Private networks (2026-12 remediation): refused up front, after a redirect, and for every request a page makes.
 for (const u of [`${pbase}/`, "http://localhost:3000/", "http://169.254.169.254/latest/meta-data/", "http://[::ffff:127.0.0.1]/", "http://2130706433/", "http://10.0.0.1/"])

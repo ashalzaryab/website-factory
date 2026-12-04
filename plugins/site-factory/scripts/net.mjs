@@ -5,8 +5,10 @@
 //   else the reason).
 // When: accounts-gate.mjs (destructive tests run only against this machine), browser.mjs gotoSafe (a public page may
 //   not lead the headless browser into a private network), rank-pages.mjs (third-party URLs only).
-// Inputs: an IP string or a URL. Env SITE_FACTORY_TEST_PUBLIC_ORIGINS (comma-separated origins treated as public) is
-//   for the test suites only, which serve "public" pages from 127.0.0.1.
+// Inputs: an IP string or a URL. Env SITE_FACTORY_TEST_PUBLIC_ORIGINS (comma-separated origins treated as public) and
+//   SITE_FACTORY_TEST_HOSTS (comma-separated name=IP pairs that safeLookup answers without asking the system resolver)
+//   are for the test suites only, which serve "public" pages from 127.0.0.1 and must pass on machines with no DNS.
+//   A mapped address still goes through the private-address check.
 //   fetchPinned makes one request with every address the name resolves to checked when the connection is made, so a
 //   name that answers public to publicUrlProblem and private a moment later (DNS rebinding) still cannot reach a
 //   private address.
@@ -66,9 +68,12 @@ export async function publicUrlProblem(url) {
 // A dns.lookup that refuses a name with any private or local address, for http(s).request's `lookup` option: it runs
 // at connection time, on the addresses the connection will use. (Node skips it for an IP literal; publicUrlProblem
 // has already judged those.)
+const testHosts = new Map((process.env.SITE_FACTORY_TEST_HOSTS || "").split(",").map((s) => s.trim().split("=")).filter((p) => p.length === 2 && net.isIP(p[1])).map(([h, a]) => [h.toLowerCase(), a]));
 export function safeLookup(host, opts, cb) {
   if (typeof opts === "function") { cb = opts; opts = {}; }
-  dnsLookup(host, { ...opts, all: true }, (err, addrs) => {
+  const mapped = testHosts.get(String(host).toLowerCase());
+  const resolve = mapped ? (h, o, done) => done(null, [{ address: mapped, family: net.isIP(mapped) }]) : dnsLookup;
+  resolve(host, { ...opts, all: true }, (err, addrs) => {
     if (err) return cb(err);
     const priv = addrs.find((a) => isPrivateIp(a.address));
     if (priv || !addrs.length) return cb(Object.assign(new Error(`${host} resolves to ${priv ? priv.address : "nothing"}, a private or local address`), { code: "EPRIVATE" }));

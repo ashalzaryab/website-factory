@@ -7,7 +7,8 @@ const bomb = zlib.gzipSync(Buffer.alloc(210 * 1024 * 1024)); // about 200 KB tha
 const srv = http.createServer((q, r) => { hits++; if (q.url === "/bomb") { r.setHeader("content-encoding", "gzip"); return r.end(bomb); } r.setHeader("set-cookie", ["a=1; Path=/", "b=2; Path=/"]); r.setHeader("content-encoding", "gzip"); r.end(zlib.gzipSync(`seen ${q.method} ${q.headers.cookie || ""} ${q.headers["accept-encoding"]}`)); });
 await new Promise((r) => srv.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${srv.address().port}`;
-process.env.SITE_FACTORY_TEST_PUBLIC_ORIGINS = `${base},http://rebind.localhost:${srv.address().port}`;
+process.env.SITE_FACTORY_TEST_PUBLIC_ORIGINS = `${base},http://rebind.test:${srv.address().port}`;
+process.env.SITE_FACTORY_TEST_HOSTS = "rebind.test=127.0.0.1"; // .test never resolves for real: no DNS needed, none used
 const { isPrivateIp, isLocalUrl, publicUrlProblem, fetchPinned, safeLookup } = await import("./net.mjs");
 
 let failed = 0, total = 0;
@@ -33,9 +34,9 @@ const err = async (p) => { try { await p; return "no error"; } catch (e) { retur
 expect("fetchPinned: private literal refused", await err(fetchPinned("http://127.0.0.1:9/")), "EPRIVATE");
 // DNS rebinding: the name passes the up-front check (listed as public) but resolves to this machine when connecting.
 const before = hits;
-expect("fetchPinned: refused at connection time", await err(fetchPinned(`http://rebind.localhost:${srv.address().port}/`)), "EPRIVATE");
+expect("fetchPinned: refused at connection time", await err(fetchPinned(`http://rebind.test:${srv.address().port}/`)), "EPRIVATE");
 // By its reason, so the check cannot pass because the name failed to resolve at all.
-const why = await fetchPinned(`http://rebind.localhost:${srv.address().port}/`).then(() => "", (e) => e.message);
+const why = await fetchPinned(`http://rebind.test:${srv.address().port}/`).then(() => "", (e) => e.message);
 expect("fetchPinned: refused because it resolves to a local address", /resolves to (127\.|::1)/.test(why), true);
 expect("fetchPinned: the server was never reached", hits, before);
 expect("fetchPinned: a body that decodes past 200 MB is refused", /ERR_BUFFER_TOO_LARGE|larger than/i.test(await fetchPinned(`${base}/bomb`).then(() => "", (e) => `${e.code} ${e.message}`)), true);
