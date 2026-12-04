@@ -10,6 +10,23 @@ A Claude Code plugin that takes a business from a first conversation to a live, 
 
 One command starts the pipeline. It asks the questions a good agency would ask, does the research, and stops only where a person should decide.
 
+## What it builds
+Three sites from the trial builds, each for a made-up business, shown as built: the first screen at desktop size. Every picture, film and 3D object on them was made in code, with no stock photos.
+
+<p align="center"><img src="docs/images/sports-physio-clinic.jpg" alt="Website for a sports physio clinic: a headline set inside a running track with an animated runner, and a sport and injury picker that leads to a call" width="100%"></p>
+<p align="center"><em>A sports physio clinic: the headline sits inside a running track, and a sport and injury picker leads to the call.</em></p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/kombucha-brewery.jpg" alt="Website for a kombucha brewery: a fermenting jar with its batch card and daily reading, beside a fermentation-day scale"></td>
+<td width="50%"><img src="docs/images/pottery-studio.jpg" alt="Website for a pottery studio: a class picture on a shelf of pots and a timeline that follows your pot from clay to collection"></td>
+</tr>
+<tr>
+<td><em>A kombucha brewery: a live batch jar with its daily reading, and a fermentation-day scale down the side.</em></td>
+<td><em>A pottery studio: class pictures on a shelf, and a timeline that follows your pot from clay to collection.</em></td>
+</tr>
+</table>
+
 ## Why it exists
 Ask an AI model for a website and you get the same site everyone gets: the same hero, the same three cards, the same fonts, invented reviews and a contact form that goes nowhere. Website Factory turns Claude Code into a disciplined studio instead:
 
