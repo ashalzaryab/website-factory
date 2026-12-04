@@ -11,7 +11,8 @@
 //   B, C, C+) logs in as each role and attempts every forbidden action listed in docs/ADMIN.md (method plus path)
 //   against the API; each must be refused. It also checks Payload's first-register is closed.
 // When: secure gates 19 and 20, before every release of a tier B, C or C+ site and after any change to an access
-//   function, an auth route or docs/ADMIN.md. Never against production: it bursts the auth routes, locks one test
+//   function, an auth route or docs/ADMIN.md. Only a local base URL (localhost, *.localhost, 127/8, ::1) is accepted;
+//   a non-production preview host needs --allow-host <that exact hostname>. Never against production: it bursts the auth routes, locks one test
 //   account, deletes another, uses up a reset token and leaves customer A's test records behind: reset the preview
 //   database (or recreate those accounts and token) before each run. Run it against local `next start` with no
 //   proxy in front. Set `ipHeader` to the header the site's limiter reads (the host's own client-IP header, see
@@ -19,7 +20,8 @@
 //   header is overwritten, the phases share one address and later checks hit the limit.
 //   Check 10 assumes deletion removes the account record itself: a staff GET of the deleted customer must be 404.
 // Inputs: node accounts-gate.mjs <site dir> [--config <file, default docs/security/accounts-gate.json>]
-//   [--base <url, overrides baseUrl>] [--only 19|20]. Tier C+ runs with no --only (gate 20's {A_ID}, {B_ID} and
+//   [--base <url, overrides baseUrl>] [--allow-host <exact hostname of a non-production preview>] [--only 19|20].
+//   Every request stays on the base URL's origin: a config path that names another host is a config error. Tier C+ runs with no --only (gate 20's {A_ID}, {B_ID} and
 //   {RECORD:...} paths come from gate 19); --only 20 is for tiers B and C. Credentials come from environment variables whose NAMES are
 //   in the config ("emailEnv", "passwordEnv", "tokenEnv"); the config never holds a value. See the example at the
 //   end of this header.
@@ -55,10 +57,11 @@
 // Path placeholders: {A_ID}, {B_ID} (the two customers' ids) and {RECORD:<slug>} (customer A's record in <slug>).
 import fs from "node:fs";
 import path from "node:path";
+import { isLocalUrl } from "../../../scripts/net.mjs";
 
 const args = process.argv.slice(2);
 const opt = (f) => (args.includes(f) ? args[args.indexOf(f) + 1] : null);
-const siteArg = args.find((a, i) => !a.startsWith("--") && !["--config", "--base", "--only"].includes(args[i - 1]));
+const siteArg = args.find((a, i) => !a.startsWith("--") && !["--config", "--base", "--only", "--allow-host"].includes(args[i - 1]));
 if (!siteArg) usage("missing <site dir>");
 const site = path.resolve(siteArg);
 const cfgPath = path.resolve(site, opt("--config") ?? "docs/security/accounts-gate.json");
@@ -69,7 +72,17 @@ const base = opt("--base") ?? cfg.baseUrl;
 if (!base) usage("no baseUrl in config and no --base");
 const only = opt("--only");
 if (args.includes("--only") && !["19", "20"].includes(only)) usage("--only takes 19 or 20");
-const origin = new URL(base).origin;
+let baseUrl; try { baseUrl = new URL(base); } catch { usage(`baseUrl is not a URL: ${base}`); }
+if (!/^https?:$/.test(baseUrl.protocol)) usage(`baseUrl must be http or https: ${base}`);
+// It locks, deletes and bursts accounts: never against a host nobody named. Local by default; a preview host only by
+// its exact name, so a production URL pasted into the config is refused.
+const allowHost = opt("--allow-host");
+if (args.includes("--allow-host") && (!allowHost || allowHost.startsWith("--"))) usage("--allow-host takes the exact hostname of a non-production preview");
+if (!isLocalUrl(baseUrl.href)) {
+  if (allowHost?.toLowerCase() !== baseUrl.hostname) usage(`refusing ${baseUrl.origin}: only a local base URL runs by default. For a non-production preview, pass --allow-host ${baseUrl.hostname}. Never a production host.`);
+  console.error(`accounts-gate: WARNING running against ${baseUrl.origin} (--allow-host). It bursts auth routes, locks one account, deletes another and spends a reset token. Stop now (Ctrl+C) if this is production.`);
+}
+const origin = baseUrl.origin;
 const C = {
   cookieName: "payload-token", customerCollection: "customers", adminCollection: "admins", ownerField: "customer",
   maxLoginAttempts: 5, timingBandMs: 150, burstMax: 40, ipHeader: "x-forwarded-for", owned: [], uploads: [],
@@ -100,9 +113,11 @@ async function http(method, p, { cookie, form, json, multipart, ip, redirect = "
   if (form) { body = new URLSearchParams(form).toString(); headers["content-type"] = "application/x-www-form-urlencoded"; }
   if (json) { body = JSON.stringify(json); headers["content-type"] = "application/json"; }
   if (multipart) body = multipart;
+  const url = new URL(p, base);
+  if (url.origin !== origin) usage(`config path ${p} leaves ${origin}; paths must stay on the base URL`);
   const t0 = performance.now();
   let res;
-  try { res = await fetch(new URL(p, base), { method, headers, body, redirect }); }
+  try { res = await fetch(url, { method, headers, body, redirect }); }
   catch (e) { return { status: 0, text: String(e.message), json: null, headers: new Headers(), ms: 0, setCookies: [] }; }
   const text = await res.text();
   const ms = performance.now() - t0;
@@ -388,6 +403,6 @@ console.log(fails ? `\nFAIL: ${fails} check(s) failed.` : skips ? `\nNOT CLEAN: 
 process.exit(fails ? 1 : skips ? 3 : 0);
 
 function usage(msg) {
-  console.error(`accounts-gate: ${msg}\nusage: node accounts-gate.mjs <site dir> [--config <file>] [--base <url>] [--only 19|20]`);
+  console.error(`accounts-gate: ${msg}\nusage: node accounts-gate.mjs <site dir> [--config <file>] [--base <url>] [--allow-host <hostname>] [--only 19|20]`);
   process.exit(2);
 }

@@ -30,7 +30,7 @@ import { join, resolve, dirname, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
-import { chromium, launchOpts } from '../../../scripts/browser.mjs';
+import { chromium, launchOpts, gotoSafe } from '../../../scripts/browser.mjs';
 const FFMPEG = process.env.FFMPEG || 'ffmpeg', FFPROBE = process.env.FFPROBE || 'ffprobe';
 
 const args = process.argv.slice(2);
@@ -54,9 +54,9 @@ try {
   const t0 = Date.now();
   const browser = await chromium.launch(launchOpts({ args: ['--enable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--font-render-hinting=none'] }));
   try {
-    const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
+    const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
     page.on('pageerror', (e) => { console.error('page error:', e.message); process.exitCode = 1; });
-    await page.goto(url, { waitUntil: 'load', timeout: 60000 });
+    await gotoSafe(page, url, { waitUntil: 'load', timeout: 60000 });
     await page.evaluate(() => document.fonts.ready);
     if (!(await page.evaluate(() => typeof window.renderFrame === 'function'))) throw new Error('page has no window.renderFrame(t)');
     // Freeze anything the page did not ask for: CSS animations and transitions would make frames non-deterministic.

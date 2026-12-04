@@ -20,6 +20,8 @@ r = run(); check("two each passes", r.status === 0);
 check("--min 3 fails", run("--min", "3").status === 1);
 fs.rmSync(path.join(site, "docs", "remix", "corner-edges.png"));
 check("missing side-by-side fails", run().status === 1);
+{ const f = path.join(site, "REFERENCES.md"), t = fs.readFileSync(f, "utf8"), row = t.split("\n").find((l) => l.startsWith("| Corner Burg")); fs.writeFileSync(f, t.replace(row, row + "\n| \u00e9\u00e9 (https://example.org) | b |")); }
+r = run(); check("a name with no letters or digits gets no images", r.status === 1 && /: 0 piece\(s\) in DNA\.md, 0 side-by-side/.test(r.stdout));
 check("bad args exit 2", spawnSync(process.execPath, [script, "/nonexistent"]).status === 2);
-console.log(failed ? `${failed} failed` : "all 5 passed");
+console.log(failed ? `${failed} failed` : "all 6 passed");
 process.exit(failed ? 1 : 0);

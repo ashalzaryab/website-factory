@@ -18,14 +18,14 @@
 //   Calibration: window 20 separates a saturated third colour from its ground; narrow it when the hues are close.
 // DO NOT USE FOR: checking the colour's contrast (colour-check.mjs, pixel-contrast.mjs), or pages whose third
 //   colour shares its hue with the ground or accent (the count cannot tell them apart: pick a narrower window).
-import { chromium, launchOpts } from "../../../scripts/browser.mjs";
+import { chromium, launchOpts, gotoSafe } from "../../../scripts/browser.mjs";
 const [url, colour, winArg, minCArg] = process.argv.slice(2);
 if (!url || !colour) { console.error("usage: node third-colour.mjs <url> <colour> [hueWindow=20] [minChroma]"); process.exit(2); }
 const W = 1440, H = 900, WIN = Number(winArg ?? 20), REST = 0.1;
 
 const browser = await chromium.launch(launchOpts());
-const page = await browser.newPage({ viewport: { width: W, height: H } });
-const blank = await browser.newPage();
+const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: W, height: H } });
+const blank = await browser.newPage({ serviceWorkers: "block" });
 // OKLCH maths lives in the blank page only: a fresh about:blank, so no site CSP applies and no code is passed as text.
 await blank.setContent(`<script>
 window.ok = (r, g, b) => { const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -42,7 +42,7 @@ if (!target) { console.error(`cannot parse colour: ${colour}`); process.exit(2);
 const MINC = Number(minCArg ?? Math.max(0.05, target[1] / 2));
 console.log(`target ${colour}: L ${target[0].toFixed(2)} C ${target[1].toFixed(3)} h ${target[2].toFixed(0)}; counting hue ${target[2].toFixed(0)} +/- ${WIN}, chroma >= ${MINC.toFixed(3)}`);
 
-await page.goto(url, { waitUntil: "networkidle" });
+await gotoSafe(page, url, { waitUntil: "networkidle" });
 await page.waitForTimeout(1500);
 
 async function sample(label) {

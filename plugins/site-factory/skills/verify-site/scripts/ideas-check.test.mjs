@@ -23,6 +23,7 @@ brief([["2026-11-29", "Story and DNA", "Add a giant rotating loaf behind the her
        ["2026-11-30", "Story and DNA", "Add a giant rotating loaf behind the hero headline on every screen", "DNA.md signature", "pending", ""]]);
 r = run(); check("repeat of a declined idea is weak", r.status === 1 && r.stdout.includes("repeats an idea declined"));
 check("--step checks the current step", run("--step", "Direction").status === 1);
+check("nothing done since a date: not a pass (exit 3)", spawnSync(process.execPath, [script, site, "--since", "2999-01-01"]).status === 3);
 check("bad args exit 2", spawnSync(process.execPath, [script, "/nonexistent"]).status === 2);
-console.log(failed ? `${failed} failed` : "all 6 passed");
+console.log(failed ? `${failed} failed` : "all 7 passed");
 process.exit(failed ? 1 : 0);

@@ -51,6 +51,10 @@ check("--check with a good key passes and never shows it", c1.s === 0 && /Ready 
 check("--check with a wrong key says refused", (await run(["--check"], { OPENAI_API_KEY: "sk-wrong" })).s === 1);
 const c3 = await run(["--check", "--model", "retired-model"], { OPENAI_API_KEY: KEY });
 check("--check names an unavailable model", c3.s === 1 && /not available/.test(c3.o));
+// The key never travels over plain http to a remote host, and a link at the output path is not followed.
+check("plain-http remote base URL refused", (await run([`${dir}/b.webp`, "--prompt", P], { OPENAI_API_KEY: KEY, OPENAI_BASE_URL: "http://api.example.invalid/v1" })).s === 2);
+const target = `${dir}/elsewhere.webp`; fs.symlinkSync(target, `${dir}/link.webp`);
+check("symlinked output refused", (await run([`${dir}/link.webp`, "--prompt", P], { OPENAI_API_KEY: KEY })).s === 2 && !fs.existsSync(target));
 srv.close();
 console.log(failed ? `${failed} failed` : `all ${n} passed`);
 process.exit(failed ? 1 : 0);

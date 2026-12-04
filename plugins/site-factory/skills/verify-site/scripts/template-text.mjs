@@ -11,7 +11,7 @@
 // Returns: one HIT line per match with its source and context, then PASS or FAIL; exit 1 on any hit.
 // DO NOT USE FOR: searching source or build files (library code holds words like "placeholder"), or judging
 //   whether example values read as real (that is the copy-honesty-editor's job).
-import { chromium, launchOpts } from "../../../scripts/browser.mjs";
+import { chromium, launchOpts, gotoSafe } from "../../../scripts/browser.mjs";
 const [url, widthArg] = process.argv.slice(2);
 if (!url) { console.error("usage: node template-text.mjs <url> [width=1440]"); process.exit(2); }
 
@@ -23,8 +23,8 @@ const PATTERNS = [
 ];
 
 const browser = await chromium.launch(launchOpts());
-const page = await browser.newPage({ viewport: { width: Number(widthArg ?? 1440), height: 900 } });
-await page.goto(url, { waitUntil: "networkidle" });
+const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: Number(widthArg ?? 1440), height: 900 } });
+await gotoSafe(page, url, { waitUntil: "networkidle" });
 await page.waitForTimeout(1000);
 const sources = await page.evaluate(() => {
   document.querySelectorAll("details").forEach((d) => (d.open = true)); // collapsed answers are still read by visitors

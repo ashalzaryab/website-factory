@@ -4,13 +4,48 @@ import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
 
+// The hook's JSON object, or null when stdin is empty, unreadable, not JSON or not an object. Each hook decides
+// what null means: the guards refuse when they cannot tell whether a call touches what they protect.
 export function readInput() {
   try {
-    const raw = fs.readFileSync(0, "utf8");
-    return raw.trim() ? JSON.parse(raw) : {};
+    const v = JSON.parse(fs.readFileSync(0, "utf8"));
+    return v && typeof v === "object" && !Array.isArray(v) ? v : null;
   } catch {
-    return {};
+    return null;
   }
+}
+
+// Canonical form of a path that may not exist yet, resolved one part at a time the way the kernel does: every symlink
+// followed, dangling ones too (a link whose target is missing still decides where a write lands), a relative link read
+// against the real folder holding it, and `..` applied after the link before it (path.resolve would collapse `link/..`
+// as text). Lower case on macOS and Windows, whose default file systems ignore case.
+const fold = process.platform === "darwin" || process.platform === "win32";
+// base: the folder a relative p is read from (default the process's). Callers pass it here, never path.resolve first.
+export function canonPath(p, base = process.cwd()) {
+  const split = (abs) => { const root = path.parse(abs).root; return [root, abs.slice(root.length).split(/[\\/]+/).filter((x) => x && x !== ".")]; };
+  let [cur, todo] = split(path.isAbsolute(p) ? p : base + path.sep + p);
+  let hops = 0;
+  while (todo.length) {
+    const part = todo.shift();
+    if (part === "..") { cur = path.dirname(cur); continue; }
+    const next = path.join(cur, part);
+    // Every part is checked, even after a missing one: `missing/../link` climbs back to real folders.
+    let link = null;
+    try { if (fs.lstatSync(next).isSymbolicLink() && hops++ < 40) link = fs.readlinkSync(next); } catch {}
+    if (link !== null) { const [r, rest] = split(path.isAbsolute(link) ? link : cur + path.sep + link); cur = r; todo = [...rest, ...todo]; continue; }
+    cur = next;
+  }
+  return fold ? cur.toLowerCase() : cur;
+}
+// Both ways a tool may read the path: the kernel's (above), and as text first (path.resolve collapses `x/..` before
+// any link is followed). A guard blocks when either reading lands on what it protects.
+export const canonReadings = (p, base = process.cwd()) => [canonPath(p, base), canonPath(path.resolve(base, p))];
+
+// Write a small state file in one step: a reader sees the old content or the new, never half of it.
+export function writeAtomic(file, data) {
+  const tmp = `${file}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`;
+  fs.writeFileSync(tmp, data, { mode: 0o600, flag: "wx" });
+  fs.renameSync(tmp, file);
 }
 
 // Workspaces the user registered themselves (setup.mjs writes this list in the user's own settings folder). A folder
@@ -86,7 +121,10 @@ export function stampPath(kind, key) {
   // A folder only this user can enter, so nobody else on a shared machine can plant a link under a stamp name.
   const uid = typeof process.getuid === "function" ? process.getuid() : "u";
   const dir = path.join(os.tmpdir(), `site-factory-${uid}`);
-  try { fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); const st = fs.lstatSync(dir); if (!st.isDirectory() || st.isSymbolicLink() || (uid !== "u" && st.uid !== uid)) return path.join(os.tmpdir(), `site-factory-denied-${process.pid}`); } catch {}
+  // If the folder cannot be made or is not safely ours, a per-process name that nothing else will ever match: an approval
+  // or a snapshot then simply is not found, which every caller treats as "not approved" or "cannot verify".
+  try { fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); const st = fs.lstatSync(dir); if (!st.isDirectory() || st.isSymbolicLink() || (uid !== "u" && st.uid !== uid)) return path.join(os.tmpdir(), `site-factory-denied-${process.pid}`); }
+  catch { return path.join(os.tmpdir(), `site-factory-denied-${process.pid}`); }
   return path.join(dir, `${kind}-${h}`);
 }
 

@@ -50,7 +50,7 @@ The pipeline was run on 14 made-up businesses, each a different kind of site: a 
 
 Three steps belong to the client stage: copy sign-off, launch and the handover pack run with your client, on the domain and accounts in their name. The factory prepares every check, the accounts list and the pack, then waits for their sign-off.
 
-The plugin's own scripts are covered by over 300 automated checks in 21 test suites.
+The plugin's own scripts are covered by over 500 automated checks in 24 test suites, run on two Node versions for every change to main and every pull request.
 
 ## What's included
 - ✅ **Marketing sites** for any business, from a one-page launch to a full site with articles
@@ -69,7 +69,7 @@ The plugin's own scripts are covered by over 300 automated checks in 21 test sui
 - ✅ **A retro** that folds each build's lessons back into the factory
 
 ## Requirements
-- Claude Code, Node 22 or newer, git.
+- Claude Code, Node 22.19 or newer, git.
 - macOS or Linux. Power and sleep checks use macOS commands where present; everything else is cross-platform.
 - ffmpeg and ffprobe on PATH for video rendering and scroll films (`setup.mjs` reports them).
 - For the security step: `trufflehog` and the GitHub CLI (`gh`) on PATH.
@@ -135,7 +135,7 @@ No telemetry: the plugin never sends anything about you, your clients or your si
 
 - **Hooks** run locally and make no network calls: the factory guard, brief gate and push gate before an edit or command, the banned-word check after an edit, and a TypeScript check (`tsc`, plus `next typegen` when present) when a session stops.
 - **`setup.mjs`** downloads the pinned packages from the npm registry with install scripts turned off, and Playwright's headless browser from Playwright's own download host.
-- **Browser checks** (screenshots, measurements, Lighthouse) open only the URLs you give them, normally your site's local preview.
+- **Browser checks** (screenshots, measurements, Lighthouse) open only the URLs you give them, normally your site's local preview. Every page runs behind a network fence: a page cannot reach your local network or cloud metadata addresses, and public addresses are checked again at the moment of connection.
 - **Search research** opens only the ranking pages you name; it refuses search engine result pages.
 - **Components:** the build step lists and downloads components from 21st.dev and the shadcn registries it names.
 - **Media,** only on the route you choose: OpenAI's API with your own key, or Higgsfield through Higgsfield's own command-line tool and your sign-in.
@@ -148,7 +148,7 @@ No telemetry: the plugin never sends anything about you, your clients or your si
 - **Registered workspaces only:** the hooks act only in a workspace you registered with `setup.mjs` (`--trust` registers one without reinstalling), so a downloaded folder that looks like a workspace runs nothing.
 - **Clean client repos:** client repos hold only site code, `OWNERSHIP.md` and `HANDOVER.md`; factory notes live in a separate notes repo.
 
-The guards read each command before it runs. They stop mistakes, not a determined attacker; for a hard block on pushing, also add the deny rule `Bash(git push:*)` in Claude Code's permissions. See [SECURITY.md](SECURITY.md).
+The guards read each command before it runs. They stop mistakes, not a determined attacker; for a hard block on pushing, also add the deny rule `Bash(git push *)` in Claude Code's permissions and keep the push gate on. See [SECURITY.md](SECURITY.md).
 
 ## Contributing
 Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -39,9 +39,10 @@ const images = fs.existsSync(remixDir) ? fs.readdirSync(remixDir).filter((f) => 
 let fail = 0;
 for (const name of kept) {
   const k = key(name);
-  const pieces = from.filter((f) => f.k === k);
+  const pieces = k ? from.filter((f) => f.k === k) : [];
   // Side-by-side images carry the reference's name; an "ours-" crop is half of one, not a pair.
-  const sbs = images.filter((f) => !/^ours-/i.test(f) && f.toLowerCase().replace(/[^a-z0-9]/g, "").includes(k));
+  // A name with no letters or digits has an empty key, which every file name "includes": it matches nothing instead.
+  const sbs = !k ? [] : images.filter((f) => !/^ours-/i.test(f) && f.toLowerCase().replace(/[^a-z0-9]/g, "").includes(k));
   const ok = pieces.length >= MIN && sbs.length >= MIN;
   if (!ok) fail++;
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}: ${pieces.length} piece(s) in DNA.md, ${sbs.length} side-by-side image(s) (need ${MIN} each)${pieces.length ? ": " + pieces.map((p) => p.piece.slice(0, 60)).join(" | ") : ""}`);

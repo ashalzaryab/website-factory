@@ -17,7 +17,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { chromium, launchOpts } from '../../../../scripts/browser.mjs';
+import { chromium, launchOpts, gotoSafe } from '../../../../scripts/browser.mjs';
 const [slugArg, url, outArg] = process.argv.slice(2);
 if (!slugArg || !url) { console.error('usage: [REDUCE=1] node measure.mjs <slug> <url> [outDir=./continuity-out]'); process.exit(2); }
 const REDUCE = process.env.REDUCE === '1';
@@ -29,7 +29,7 @@ const shotDir = join(OUT, 'shots', slug); mkdirSync(shotDir, { recursive: true }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const browser = await chromium.launch(launchOpts({ args: ['--enable-gpu', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }));
-const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: REDUCE ? 'reduce' : 'no-preference' });
+const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: REDUCE ? 'reduce' : 'no-preference' });
 const page = await ctx.newPage();
 const decoder = await ctx.newPage();
 await decoder.setContent('<canvas id=c></canvas>');
@@ -167,7 +167,7 @@ function persistMoved(a, b) {
 
 const out = { slug, url, reducedMotion: REDUCE, measuredAt: new Date().toISOString(), viewport: [W, H], steps: [] };
 try {
-  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await gotoSafe(page, url, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.waitForLoadState('load', { timeout: 20000 }).catch(() => {});
   await sleep(5000);
   // Dismiss common cookie banners without accepting tracking where possible.

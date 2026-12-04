@@ -37,10 +37,12 @@ function runNumbers(lhr) {
   const lcpDetails = a["lcp-breakdown-insight"]?.details?.items ?? [];
   const node = lcpDetails.find((i) => i.type === "node");
   const parts = lcpDetails.find((i) => i.type === "table")?.items ?? [];
+  // A missing or non-numeric metric would print NaN and compare false, so a gate could pass on nothing.
+  const num = (id) => { const v = a[id]?.numericValue; if (!Number.isFinite(v)) throw new Error(`report has no numeric ${id}`); return v; };
   return {
-    lcp: a["largest-contentful-paint"].numericValue,
-    tbt: a["total-blocking-time"].numericValue,
-    cls: a["cumulative-layout-shift"].numericValue,
+    lcp: num("largest-contentful-paint"),
+    tbt: num("total-blocking-time"),
+    cls: num("cumulative-layout-shift"),
     js: size("script"),
     total: size("total"),
     requests: rows.find((r) => r.resourceType === "total")?.requestCount ?? 0,
@@ -96,12 +98,13 @@ export function main(dirs) {
     for (const entry of manifest) {
       const p = path.isAbsolute(entry.jsonPath) ? entry.jsonPath : path.join(dir, entry.jsonPath);
       if (!byUrl.has(entry.url)) byUrl.set(entry.url, []);
-      byUrl.get(entry.url).push(JSON.parse(fs.readFileSync(p, "utf8")));
+      try { byUrl.get(entry.url).push(JSON.parse(fs.readFileSync(p, "utf8"))); }
+      catch (e) { console.error(`perf-summary: cannot read report ${p} (${e.message})`); return 2; }
     }
   }
   let bad = 0;
   for (const [url, lhrs] of byUrl) {
-    const s = summarise(url, lhrs);
+    let s; try { s = summarise(url, lhrs); } catch (e) { console.error(`perf-summary: ${url}: ${e.message}`); return 2; }
     console.log(format(s));
     // Pooled to 10 or more runs, the median is the judgement; NOISY is then reported but does not stop the gate.
     if ((s.noisy && lhrs.length < 2 * MIN_RUNS) || s.fewRuns) bad++;

@@ -73,5 +73,15 @@ check("missing manifest exit 2", d.status === 2);
   check("symlinked script still runs (missing manifest exit 2)", e.status === 2);
 }
 
+// A report with no numeric metric is refused (exit 2), never printed as NaN and passed.
+{
+  const blank = plant([1, 2, 3, 4, 5].map(() => ["http://p/", { lcp: 900, tbt: undefined }]));
+  const r = run(blank);
+  check("missing TBT value exits 2, no NaN", r.status === 2 && !/NaN/.test(r.stdout + r.stderr));
+  const broken = plant([["http://p/", { lcp: 900, tbt: 20 }]]);
+  fs.writeFileSync(path.join(broken, "r0.json"), "{not json");
+  check("unreadable report exits 2", run(broken).status === 2);
+}
+
 console.log(`\n${total - failed}/${total} passed`);
 process.exit(failed ? 1 : 0);

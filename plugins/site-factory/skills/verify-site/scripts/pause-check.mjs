@@ -11,14 +11,14 @@
 // Returns: one line per section per run; exit 0 when nothing fails, 1 otherwise, 2 on bad arguments.
 // DO NOT USE FOR: scroll-driven motion (scrolling is the visitor's own input), or proving controls change a
 //   visual (interact-pixels.mjs).
-import { chromium, launchOpts } from "../../../scripts/browser.mjs";
+import { chromium, launchOpts, gotoSafe } from "../../../scripts/browser.mjs";
 const args = process.argv.slice(2);
 const vi = args.indexOf("--video"), videoSel = vi < 0 ? null : args[vi + 1];
 const [url, widthArg] = args.filter((x, i) => x !== "--video" && (vi < 0 || i !== vi + 1));
 if (!url || (vi >= 0 && !videoSel)) { console.error("usage: node pause-check.mjs <url> [--video <selector>] [width=1440]"); process.exit(2); }
 const W = Number(widthArg ?? 1440), LIMIT = 0.2, SETTLE = 5000;
 const browser = await chromium.launch(launchOpts());
-const cmpPage = await browser.newPage();
+const cmpPage = await browser.newPage({ serviceWorkers: "block" });
 const diff = (a, b) => cmpPage.evaluate(async ([a, b]) => {
   const load = (s) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = "data:image/png;base64," + s; });
   const [ia, ib] = await Promise.all([load(a), load(b)]);
@@ -30,9 +30,9 @@ const diff = (a, b) => cmpPage.evaluate(async ([a, b]) => {
 
 let bad = 0;
 async function run(label, reduce) {
-  const ctx = await browser.newContext({ viewport: { width: W, height: 900 }, reducedMotion: reduce ? "reduce" : "no-preference" });
+  const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: W, height: 900 }, reducedMotion: reduce ? "reduce" : "no-preference" });
   const page = await ctx.newPage();
-  await page.goto(url, { waitUntil: "networkidle" }); await page.waitForTimeout(800);
+  await gotoSafe(page, url, { waitUntil: "networkidle" }); await page.waitForTimeout(800);
   if (!reduce) {
     const global = await page.evaluate(() => [...document.querySelectorAll("button, [role=button]")].filter((b) => {
       const name = (b.getAttribute("aria-label") || b.textContent || "").trim();

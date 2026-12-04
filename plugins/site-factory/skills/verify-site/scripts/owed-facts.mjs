@@ -25,9 +25,12 @@ for (const d of DIRS) if (fs.existsSync(path.join(site, d))) walk(path.join(site
 const owed = [], old = [];
 for (const f of files) {
   if (/lib[\\/]site[\\/]owed\.ts$/.test(f)) continue; // the helper itself
-  fs.readFileSync(f, "utf8").split("\n").forEach((line, i) => {
+  const text = fs.readFileSync(f, "utf8");
+  // Whole-file match: formatted code splits a call over lines (owed(\n  "phone",\n  "client"\n)).
+  for (const m of text.matchAll(/\bowed\(\s*(["'`])(.+?)\1\s*(?:,\s*(["'`])(.+?)\3)?\s*,?\s*\)/g))
+    owed.push({ what: m[2], ask: m[4] || "the client", at: `${path.relative(site, f)}:${text.slice(0, m.index).split("\n").length}` });
+  text.split("\n").forEach((line, i) => {
     const at = `${path.relative(site, f)}:${i + 1}`;
-    for (const m of line.matchAll(/\bowed\(\s*(["'`])(.+?)\1\s*(?:,\s*(["'`])(.+?)\3)?\s*\)/g)) owed.push({ what: m[2], ask: m[4] || "the client", at });
     const n = line.match(/LAUNCH NOTE:?\s*(.*)/);
     if (n) old.push({ note: n[1].replace(/\*\/\s*$/, "").trim(), at });
   });

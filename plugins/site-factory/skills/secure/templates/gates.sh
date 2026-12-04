@@ -67,15 +67,17 @@ else
   scan git "file://$PWD" --exclude-paths=<(printf '(^|/)\\.lighthouseci/\n(^|/)docs/.*/lhr?-[^/]*\\.(json|html)$\n'); g_found=$TH_FOUND; g_chunks=${TH_CHUNKS:-}
   # Generated Lighthouse reports are excluded: they embed base64 screenshots that trufflehog's detectors match. Only lhci's own output
   # folder and files Lighthouse itself wrote (they carry "lighthouseVersion") are excluded, by exact path, so source
-  # and config (lighthouserc.js, any hand-written JSON) are still scanned. The history scan excludes only the same reports, by name.
-  lhx=$(grep -rlE --include='*.json' --include='*.html' '"lighthouseVersion"' . --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.git --exclude-dir=.lighthouseci 2>/dev/null | sed -e 's|^\./||' -e 's/[][\.*^$()+?{}|]/\\&/g' -e 's/^/^/' -e 's/$/$/')
+  # and config (lighthouserc.js, any hand-written JSON) are still scanned. Only files named lh-* or lhr-* qualify, so a
+  # stray "lighthouseVersion" string cannot hide another file from the scan. The history scan excludes only the same reports, by name.
+  lhx=$(grep -rlE --include='*.json' --include='*.html' '"lighthouseVersion"' . --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.git --exclude-dir=.lighthouseci 2>/dev/null | sed -e 's|^\./||' | grep -E '(^|/)lhr?-[^/]*\.(json|html)$' | sed -e 's/[][\.*^$()+?{}|]/\\&/g' -e 's/^/^/' -e 's/$/$/')
   scan filesystem . --exclude-paths=<(printf 'node_modules/\n\\.next/\n\\.git/\n\\.lighthouseci/\n'; [ -n "$lhx" ] && printf '%s\n' "$lhx"); f_found=$TH_FOUND; f_chunks=${TH_CHUNKS:-}
   # The Turnstile site key is public by design (chat-gate.mjs and banned-check.mjs allow it too); any other such name fails.
   np=$(grep -rhoE 'NEXT_PUBLIC_[A-Z0-9_]*(KEY|SECRET|TOKEN)[A-Z0-9_]*' --include='*.ts' --include='*.tsx' --include='*.js' --include='*.mjs' --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=out . 2>/dev/null | sort -u | grep -vxc 'NEXT_PUBLIC_TURNSTILE_SITE_KEY' || true); np=${np:-0}
-  ge=$(grep -c '^\.env' .gitignore 2>/dev/null || true); ge=${ge:-0}
+  # git decides: a line like .env.example or .envrc does not ignore .env.
+  ge=0; git check-ignore -q .env 2>/dev/null && ge=1
   # The client bundle: out/ on a static export, .next/static on a server-rendered site.
   bd=""; for d in out .next/static; do [ -d "$d" ] && bd="$bd $d"; done
-  kb=0; [ -n "$bd" ] && kb=$(grep -rElo '(sk_live|sk_test|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20}|xox[bp]-|AIza[0-9A-Za-z_-]{30}|-----BEGIN)' $bd | wc -l | tr -d ' ')
+  kb=0; [ -n "$bd" ] && kb=$(grep -rElo '(sk_live|sk_test|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20}|xox[bp]-|sk-(proj|ant)-[A-Za-z0-9_-]{10,}|AIza[0-9A-Za-z_-]{30}|-----BEGIN)' $bd | wc -l | tr -d ' ')
   ev="trufflehog git: $g_found findings over ${g_chunks:-NO} chunks; tree: $f_found findings over ${f_chunks:-NO} chunks; NEXT_PUBLIC_ key names other than the Turnstile site key $np; .env in .gitignore $ge; key patterns in${bd:- (no build output)} $kb"
   if [ -z "$g_chunks" ] || [ -z "$f_chunks" ] || [ "$g_chunks" = 0 ] || [ "$f_chunks" = 0 ]; then say 5 FAIL "scanner did not finish or scanned nothing ($ev)"
   elif [ "$g_found" != 0 ] || [ "$f_found" != 0 ] || [ "$np" != 0 ] || [ "$ge" -lt 1 ] || [ "$kb" != 0 ]; then say 5 FAIL "$ev (read each finding: unverified ones may be false positives, record the judgment)"
@@ -109,7 +111,7 @@ sinks=$(grep -rnE 'dangerouslySetInnerHTML|eval\(|new Function\(|\.innerHTML\s*=
 f13=$(find app components src -type f \( -name '*.tsx' -o -name '*.jsx' -o -name '*.ts' -o -name '*.js' -o -name '*.mdx' -o -name '*.html' \) 2>/dev/null)
 blank=0; nosri=0
 if [ -n "$f13" ]; then
-  blank=$(find app components src -type f \( -name '*.tsx' -o -name '*.jsx' -o -name '*.ts' -o -name '*.js' -o -name '*.mdx' -o -name '*.html' \) -print0 2>/dev/null | xargs -0 perl -0777 -ne 'while (/<a\b[^>]*?\btarget=\{?["\x27]_blank["\x27]\}?[^>]*>/gs) { $n++ unless $& =~ /\brel=\{?["\x27](?=[^"\x27]*noopener)(?=[^"\x27]*noreferrer)/s } END { print $n+0 }')
+  blank=$(find app components src -type f \( -name '*.tsx' -o -name '*.jsx' -o -name '*.ts' -o -name '*.js' -o -name '*.mdx' -o -name '*.html' \) -print0 2>/dev/null | xargs -0 perl -0777 -ne 'while (/<(?:a|Link)\b(?:=>|[^>])*?\btarget=\{?["\x27]_blank["\x27]\}?[^>]*>/gs) { $n++ unless $& =~ /\brel=\{?["\x27](?=[^"\x27]*noopener)(?=[^"\x27]*noreferrer)/s } END { print $n+0 }')
   nosri=$(find app components src -type f \( -name '*.tsx' -o -name '*.jsx' -o -name '*.ts' -o -name '*.js' -o -name '*.mdx' -o -name '*.html' \) -print0 2>/dev/null | xargs -0 perl -0777 -ne 'while (/<script\b[^>]*?\bsrc=\{?["\x27]https?:\/\/[^>]*>/gsi) { $n++ unless $& =~ /\bintegrity=/s } END { print $n+0 }')
 fi
 HOSTS13="TODO"  # TODO: outbound hosts from the verify network log, each named with why it is there (or "none").

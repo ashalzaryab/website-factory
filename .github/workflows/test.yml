@@ -13,7 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        node: [22, 24]
+        # 22.19.0 is the supported floor (the pinned lighthouse needs it); 24 is current.
+        node: ["22.19.0", "24"]
     steps:
       # The skills address the factory as website-factory/ inside a workspace folder.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -22,11 +23,25 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
-      - name: Hook self-tests
+      # The browser scripts' tests need the pinned tools and Playwright's pinned headless shell. Without them those
+      # tests exit 1 with the setup command: nothing is skipped.
+      - name: Install pinned tools and browser
+        working-directory: website-factory/plugins/site-factory/tools
         run: |
-          node website-factory/plugins/site-factory/scripts/factory-guard.test.mjs
-          node website-factory/plugins/site-factory/scripts/push-gate.test.mjs
-          node website-factory/plugins/site-factory/scripts/banned-check.test.mjs
+          npm ci --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright-core/cli.js install --with-deps --only-shell chromium
+      - name: Every self-test
+        shell: bash
+        run: |
+          # Each *.test.mjs runs from its own folder; any failure fails the job, and finding none fails it too.
+          n=0; bad=0
+          while IFS= read -r t; do
+            n=$((n+1)); echo "::group::$t"
+            (cd "$(dirname "$t")" && node "$(basename "$t")") || { bad=$((bad+1)); echo "::error::$t failed"; }
+            echo "::endgroup::"
+          done < <(find website-factory/plugins -name '*.test.mjs' -not -path '*/node_modules/*' | sort)
+          echo "$n test files, $bad failed"
+          [ "$n" -gt 0 ] && [ "$bad" -eq 0 ]
       - name: No em-dash characters
         shell: bash
         run: |

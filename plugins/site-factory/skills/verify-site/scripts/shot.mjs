@@ -10,7 +10,7 @@
 // DO NOT USE FOR: measuring (interact-pixels, runway, continuity), comparing two pictures, or pages behind a login.
 import fs from "node:fs";
 import path from "node:path";
-import { chromium, launchOpts } from "../../../scripts/browser.mjs";
+import { chromium, launchOpts, gotoSafe } from "../../../scripts/browser.mjs";
 
 const a = process.argv.slice(2);
 const flag = (k) => a.includes(`--${k}`);
@@ -27,10 +27,10 @@ fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 const browser = await chromium.launch(launchOpts());
 let code = 0;
 try {
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, reducedMotion: flag("reduce") ? "reduce" : "no-preference", colorScheme: flag("dark") ? "dark" : "light" });
+  const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: W, height: H }, reducedMotion: flag("reduce") ? "reduce" : "no-preference", colorScheme: flag("dark") ? "dark" : "light" });
   const page = await ctx.newPage();
   page.setDefaultTimeout(30000);
-  const res = await page.goto(url, { waitUntil: "networkidle" });
+  const res = await gotoSafe(page, url, { waitUntil: "networkidle" });
   if (!res || res.status() >= 400) throw new Error(`status ${res ? res.status() : "none"}`);
   await page.evaluate(() => document.fonts?.ready);
   if (scroll) await page.evaluate((y) => window.scrollTo(0, y), scroll);

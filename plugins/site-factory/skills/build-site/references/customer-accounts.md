@@ -278,9 +278,9 @@ Plus the security-reviewer agent's read of every access function (Access rule 8)
 ### Gate config
 `docs/security/accounts-gate.json` in the site; the full example sits in the script's header. Keys: `baseUrl`; `auth` (the route paths above); `owned` (each slug with a valid `create` body and its `staffOnly` fields with tamper values); `uploads`; `customerTamper`; credential blocks (`customerA`, `customerB`, `unverified`, `lockout`, `deletion`, each `roles` entry) holding environment variable NAMES only; `reset` (the variable names for a reset token taken from the test inbox, the new password and an expired token); `logFile` (captured server output); `forbidden` (gate 20); `ipHeader` (default `x-forwarded-for`: set it to the header the site's limiter reads, and run the gate against local `next start` with no proxy in front, so each phase gets a fresh address); `burstMax` (requests per burst before a 429 is expected, default 40). Test accounts live only in the preview database; the run locks one of them and deletes another. Run it against `next start` or a preview, never production:
 ```
-node <plugin>/skills/<plugin>/skills/secure/scripts/accounts-gate.mjs <site dir>
+node <plugin>/skills/secure/scripts/accounts-gate.mjs <site dir>
 ```
-Exit 0 is clean; 1 a FAIL; 3 a SKIPPED check (not clean).
+Exit 0 is clean; 1 a FAIL; 2 a usage or config error; 3 a SKIPPED check (not clean). Only a local `baseUrl` runs by default; a non-production preview needs `--allow-host <its exact hostname>`, and every config path must stay on the base URL.
 
 ## WIRING (owned by other files)
 admin-gate decides C+ and tier D; verify-site walks every screen above in an "Account" section; the optimize skill keeps account and admin routes out of the index and the sitemap; the handover skill writes HANDOVER.md "Customer accounts" (what customers can do, how staff help a locked-out customer, what data is held and for how long, who the email provider is) and OWNERSHIP.md rows for the database and the email provider.

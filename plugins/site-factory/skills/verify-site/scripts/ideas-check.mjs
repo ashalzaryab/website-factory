@@ -8,7 +8,8 @@
 // When: before a step is marked done (--step "<name>"), at every STOP, and in the end-of-session report. The quality
 //   of the ideas is judged by the ideas-critic agent; this script checks that they exist and are grounded.
 // Inputs: node ideas-check.mjs <site-folder> [--step "<step name>"] [--since YYYY-MM-DD]
-// Returns: one line per step and per weak idea; exit 0 when every checked step passes, 1 otherwise, 2 on bad
+// Returns: one line per step and per weak idea; exit 0 when every checked step passes, 1 otherwise, 3 when no step
+//   was checked (nothing done since --since: not a pass), 2 on bad
 //   arguments or a missing CHECKLIST.md or BRIEF.md.
 // DO NOT USE FOR: judging whether an idea is good (ideas-critic agent), or steps finished before a site adopted the rule (pass --since).
 import fs from "node:fs";
@@ -37,7 +38,8 @@ const grounded = (why) => /\b(BRIEF|DNA|STORY|SEARCH|REFERENCES|approved|LESSONS
 const declined = ideas.filter((i) => /declin/.test(i.answer));
 
 let fail = 0;
-if (!steps.length) console.log(`No step to check (none done since ${since}${only ? "" : "; pass --step for the current one"}).`);
+// Nothing checked is not a pass: exit 3 (not clean), as the secure gates do for a SKIPPED check.
+if (!steps.length) { console.log(`NOTHING CHECKED: no step done since ${since}; pass --step for the current one.`); process.exit(3); }
 for (const s of steps) {
   const key = norm(s.name).split(" ").slice(0, 2).join(" ");
   const mine = ideas.filter((i) => norm(i.step).startsWith(key) || norm(i.step).includes(norm(s.name)));

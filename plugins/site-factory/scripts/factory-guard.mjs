@@ -10,41 +10,36 @@
 //     factory (cd, variables, grep patterns, heredocs, git log, the perf command: a site's `npm run perf` given
 //     the factory's browser path) are never blocked. It also records the git state (HEAD plus git status) of each
 //     factory folder that is itself the top of a git repo (a repo before its first commit counts).
-//   - PostToolUse Bash: records the state again (HEAD, git status, and fingerprints of the diff, the refs, untracked
-//     files and ignored folders); if the command changed the factory by any route (a
-//     variable, a glob, cd, a script), it reports the changed paths and tells the session to stop. A factory folder that did not exist
-//     before the command and does now is reported as created. This is
-//     the real control; the text check only stops the obvious cases before they run.
-// When: every Write/Edit and Bash call, registered in hooks/hooks.json (PreToolUse and PostToolUse).
-// Inputs: the hook JSON on stdin (hook_event_name, session_id, cwd, tool_input); CLAUDE_PROJECT_DIR.
-// Returns: exit 0 to allow; exit 2 with a message to block (Pre) or to report a change (Post).
+//   - PostToolUse and PostToolUseFailure Bash (a command that exits non-zero ends in the second): records the state
+//     again (HEAD, git status, and fingerprints of the diff, the refs, untracked files and ignored folders); if the
+//     command changed the factory by any route (a variable, a glob, cd, a script), it reports the changed paths and
+//     tells the session to stop. A factory folder that did not exist before the command and does now is reported as
+//     created. When it cannot compare (git failed or timed out, the repo defines filters it will not run, or the record
+//     from before is missing), it says it could not verify instead of passing silently. This is the real control; the
+//     text check only stops the obvious cases before they run.
+//   - Unreadable hook input in a site session: blocked, since the guard cannot tell what the call touches.
+// When: every Write/Edit and Bash call, registered in hooks/hooks.json (PreToolUse, PostToolUse, PostToolUseFailure).
+// Inputs: the hook JSON on stdin (hook_event_name, session_id, tool_use_id, cwd, tool_input); CLAUDE_PROJECT_DIR.
+// Returns: exit 0 to allow; exit 2 with a message to block (Pre) or to report a change or a failed check (Post).
+// Cost: in a site session each Bash call runs it twice. The git calls run in two parallel rounds per factory repo, both
+//   repos at once: about 67 ms per run, down from about 240 ms when they ran one after another (2026-12-05, two repos
+//   of about 900 and 70 tracked files, Apple silicon; a bare node start is about 22 ms).
 // DO NOT USE FOR: factory sessions (started at the workspace root or in website-factory/), which are not
-//   touched. Limits: a factory that is not a git repo gets the text check only; a command that deletes the
+//   touched. Limits: a factory that is not a git repo gets the text check only; a command that rewrites the
 //   guard's own record in the temp folder, or hides a file through the factory's own .git/info/exclude, escapes
 //   it (deliberate tampering, not an accident: this guard stops mistakes, it is not a sandbox); a change made by another
 //   session at the same moment is reported too (the message says so).
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { readInput, findWorkspace, block, stampPath, factoryDirs, MARKERS } from "./lib.mjs";
+import { readInput, findWorkspace, block, stampPath, factoryDirs, MARKERS, canonPath as canon, canonReadings, writeAtomic } from "./lib.mjs";
 
 const input = readInput();
 const tool = input?.tool_name || "";
 const cwd = input?.cwd || process.cwd();
 const ws = findWorkspace(cwd) || findWorkspace(process.env.CLAUDE_PROJECT_DIR);
 if (!ws) process.exit(0);
-
-// Canonical form: symlinks resolved on the deepest existing part, and lower case on macOS and Windows,
-// whose default file systems ignore case (Website-Factory is the same folder as website-factory).
-const fold = process.platform === "darwin" || process.platform === "win32";
-function canon(p) {
-  let head = path.resolve(p), tail = "";
-  while (!fs.existsSync(head) && path.dirname(head) !== head) { tail = path.join(path.basename(head), tail); head = path.dirname(head); }
-  try { head = fs.realpathSync.native(head); } catch {}
-  const out = path.join(head, tail);
-  return fold ? out.toLowerCase() : out;
-}
 const under = (p, root) => p === root || p.startsWith(root + path.sep);
 
 // Both factory folders are protected whether or not they exist yet, so a site session cannot create one
@@ -54,6 +49,8 @@ const inFactory = (p) => factories.some((f) => under(p, f));
 const siteRoots = ["own", "clients", "practice"].map((d) => canon(path.join(ws, d)));
 const inSite = (p) => !!p && siteRoots.some((r) => under(canon(p), r) && canon(p) !== r);
 if (!inSite(cwd) && !inSite(process.env.CLAUDE_PROJECT_DIR)) process.exit(0);
+// A site session whose hook input cannot be read: the guard cannot tell whether the call touches the factory, so it refuses.
+if (!input) block(`Blocked by site-factory: the factory guard could not read this tool call's hook input, so it cannot tell whether the call changes the factory. Retry the call; if it keeps failing, tell the owner.`);
 
 const why =
   `Blocked by site-factory: this session works in a site folder, and a site session never changes the ` +
@@ -64,23 +61,55 @@ const why =
 
 const file = input?.tool_input?.file_path || input?.tool_input?.notebook_path;
 if (file && /^(Write|Edit|MultiEdit|NotebookEdit)$/.test(tool)) {
-  if (inFactory(canon(path.resolve(cwd, file)))) block(why);
+  if (canonReadings(file, cwd).some(inFactory)) block(why);
+  // A file with a second name (a hard link) may share its content with a factory file, and the Write tool has no
+  // after-check. Packages in node_modules are hard-linked by design (pnpm), so only other files are refused.
+  try {
+    const st = fs.statSync(path.isAbsolute(file) ? file : cwd + path.sep + file);
+    if (st.isFile() && st.nlink > 1 && !canon(file, cwd).split(path.sep).includes("node_modules"))
+      block(`Blocked by site-factory: ${file} has ${st.nlink} names on disk (a hard link), so a write to it may also change a file in the factory. Ask the owner to replace it with a plain copy (cp, then rm the link) first.`);
+  } catch {}
   process.exit(0);
 }
 
-// A factory folder's git state: HEAD plus every changed or untracked path. Null when git or the repo is missing.
-function state(fdir) {
-  // Repo-configured commands (fsmonitor, hooks) never run from here.
-  const g = (...a) => spawnSync("git", ["-c", "core.fsmonitor=", "-c", "core.hooksPath=/dev/null", "-c", "core.excludesFile=/dev/null", "-C", fdir, ...a], { encoding: "utf8", timeout: 8000, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" } });
-  // git status and diff run clean filters and diff drivers named in the repo's own settings: when the factory repo
-  // defines any, skip the state check rather than run them (reading the list runs nothing).
-  const risky = g("config", "--local", "--get-regexp", "^(filter|diff|merge)\\..*\\.(clean|smudge|process|textconv|command|driver)$");
-  if (risky.status === 0 && risky.stdout.trim()) return null;
-  // Only a folder that is itself the top of a repo: a repo above it (the workspace, the home folder) is not the factory.
-  const top = g("rev-parse", "--show-toplevel");
-  if (top.status !== 0 || canon(top.stdout.trim()) !== canon(fdir)) return null;
-  const head = g("rev-parse", "HEAD"), st = g("status", "--porcelain=v1", "-uall"), cfg = g("config", "--local", "--list");
-  if (st.status !== 0) return null;
+// A factory folder's git state: HEAD plus every changed or untracked path. Null when the folder is not a git repo of
+// its own (the text check is then its only protection); { error } when it is one but git could not inspect it, which
+// is never read as "unchanged".
+// One git call, run in the background so several can run at once; the result has spawnSync's shape (error, status,
+// stdout, stderr), with an 8 s timeout and a 64 MB output cap.
+const MAX_OUT = 64 * 1024 * 1024;
+const gitIn = (fdir) => (...a) => new Promise((resolve) => {
+  // Repo-configured commands (fsmonitor, hooks) never run from here; no optional index refresh, so the guard never writes the factory's index.
+  const p = spawn("git", ["-c", "core.fsmonitor=", "-c", "core.hooksPath=/dev/null", "-c", "core.excludesFile=/dev/null", "-C", fdir, ...a],
+    { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null", GIT_OPTIONAL_LOCKS: "0" } });
+  const out = [], err = []; let size = 0, error = null;
+  const stop = (code) => { if (!error) error = Object.assign(new Error(code), { code }); p.kill("SIGKILL"); };
+  const timer = setTimeout(() => stop("ETIMEDOUT"), 8000);
+  p.stdout.on("data", (d) => { size += d.length; if (size > MAX_OUT) stop("ENOBUFS"); else out.push(d); });
+  p.stderr.on("data", (d) => err.push(d));
+  p.on("error", (e) => { clearTimeout(timer); resolve({ error: e, status: null, stdout: "", stderr: "" }); });
+  p.on("close", (status) => { clearTimeout(timer); resolve({ error, status, stdout: Buffer.concat(out).toString("utf8"), stderr: Buffer.concat(err).toString("utf8") }); });
+});
+
+async function state(fdir) {
+  // A repo of its own has .git (a folder, or a file for a worktree); a repo above it (the workspace, the home folder) is not the factory.
+  if (!fs.existsSync(path.join(fdir, ".git"))) return null;
+  const g = gitIn(fdir);
+  const fail = (what, r) => ({ error: `${what}: ${r.error ? r.error.code || r.error.message : (r.stderr || "").trim().split("\n")[0] || `exit ${r.status}`}` });
+  // First the calls that run nothing from the repo's settings, together. git status and diff run clean filters and
+  // diff drivers named in the repo's own settings: when the factory repo defines any, do not run them (reading the
+  // list runs nothing); the folder then cannot be checked.
+  const [risky, top, head, cfg] = await Promise.all([
+    g("config", "--local", "--get-regexp", "^(filter|diff|merge)\\..*\\.(clean|smudge|process|textconv|command|driver)$"),
+    g("rev-parse", "--show-toplevel"), g("rev-parse", "--verify", "-q", "HEAD"), g("config", "--local", "--list"),
+  ]);
+  // Only 0 (a match) or 1 (none) is an answer; a process killed from outside closes with no status at all.
+  if (risky.error || (risky.status !== 0 && risky.status !== 1)) return fail("git config", risky);
+  if (risky.status === 0 && risky.stdout.trim()) return { error: "the factory repo defines its own filters or diff drivers, which this guard will not run" };
+  if (top.error || top.status !== 0) return fail("git rev-parse", top);
+  if (canon(top.stdout.trim()) !== canon(fdir)) return null;
+  if (cfg.error || cfg.status !== 0) return fail("git config", cfg);
+  if (head.error || (head.status !== 0 && head.status !== 1)) return fail("git rev-parse HEAD", head);
   // A repo before its first commit (an unborn branch) has no HEAD yet: watch it anyway.
   const unborn = head.status !== 0;
   // Fingerprints, so a second edit to an already modified file, a new branch or tag, or a write into an ignored
@@ -89,26 +118,45 @@ function state(fdir) {
   const stats = (list) => hash(list.split("\0").filter(Boolean).slice(0, 5000).map((f) => { try { const x = fs.statSync(path.join(fdir, f)); return `${f}:${x.size}:${x.mtimeMs}`; } catch { return f; } }).join("\n"));
   // Before the first commit there is no HEAD to diff against: the staged and the unstaged diffs together.
   const dx = ["--no-ext-diff", "--no-textconv", "--binary"];
-  const diff = unborn ? (g("diff", "--cached", ...dx).stdout || "") + "\n#unstaged\n" + (g("diff", ...dx).stdout || "") : g("diff", "HEAD", ...dx).stdout || "";
-  const refs = g("for-each-ref", "--format=%(refname) %(objectname)").stdout || "";
-  const untracked = stats(g("ls-files", "-o", "--exclude-standard", "-z").stdout || "");
-  const ignored = stats(g("ls-files", "-o", "-i", "--exclude-standard", "--directory", "-z").stdout || "");
-  return { head: unborn ? "unborn" : head.stdout.trim(), status: st.stdout + "\n#config\n" + cfg.stdout, finger: `${hash(diff)} ${hash(refs)} ${untracked} ${ignored}` };
+  // Then the rest, together. Optional locks off keeps status and ls-files from writing the index; git diff may still
+  // refresh its stat cache, which never changes what status or diff report.
+  const [st, refs, untracked, ignored, ...runs] = await Promise.all([
+    g("status", "--porcelain=v1", "-uall"), g("for-each-ref", "--format=%(refname) %(objectname)"),
+    g("ls-files", "-o", "--exclude-standard", "-z"), g("ls-files", "-o", "-i", "--exclude-standard", "--directory", "-z"),
+    ...(unborn ? [g("diff", "--cached", ...dx), g("diff", ...dx)] : [g("diff", "HEAD", ...dx)]),
+  ]);
+  if (st.error || st.status !== 0) return fail("git status", st);
+  for (const r of [...runs, refs, untracked, ignored]) if (r.error || r.status !== 0) return fail("git", r);
+  const diff = runs.map((r) => r.stdout).join("\n#unstaged\n");
+  // shortcut: only the first 5000 untracked or ignored paths are fingerprinted, and an ignored folder by its own entry, not
+  // what is deep inside it; a write deep inside a large ignored folder can pass. Raise the limit if factories grow that big.
+  return { head: unborn ? "unborn" : head.stdout.trim(), status: st.stdout + "\n#config\n" + cfg.stdout, finger: `${hash(diff)} ${hash(refs.stdout)} ${stats(untracked.stdout)} ${stats(ignored.stdout)}` };
 }
 
 if (tool === "Bash") {
   const raw = String(input?.tool_input?.command || "");
-  const stamp = stampPath("fguard", `${input?.session_id || ""}\n${raw}`);
-  if (input?.hook_event_name === "PostToolUse") {
-    let before = null;
-    try { before = JSON.parse(fs.readFileSync(stamp, "utf8")); fs.rmSync(stamp); } catch {}
+  // One record per tool call (tool_use_id joins the before and after hooks), so two identical commands at once do not share one.
+  const stamp = stampPath("fguard", `${input?.session_id || ""}\n${input?.tool_use_id || raw}`);
+  // A command that exits non-zero ends in PostToolUseFailure instead of PostToolUse: it may still have changed the factory.
+  if (/^PostToolUse(Failure)?$/.test(input?.hook_event_name || "")) {
+    let before;
+    try { before = JSON.parse(fs.readFileSync(stamp, "utf8")); } catch {}
+    try { fs.rmSync(stamp, { force: true }); } catch {}
     const stop = `Stop, do not try to undo it yourself, and tell the owner exactly which command ran. If the owner is changing ` +
       `the factory in another session right now, the change may be theirs: say so.`;
-    for (const fdir of factoryDirs(ws)) {
+    const unverified = [];
+    const dirs = factoryDirs(ws);
+    if (!before || typeof before !== "object") { if (dirs.length) unverified.push("the guard's record from before the command is missing or damaged"); before = null; }
+    // Every folder at once (each one's git calls already run together).
+    const afters = before ? await Promise.all(dirs.map(state)) : [];
+    for (const fdir of before ? dirs : []) {
       // A factory folder that exists now but was missing before the command: the command created it.
-      if (before && !(fdir in before)) block(`site-factory: that command created the factory folder (${path.basename(fdir)}/), which a site session must never do.\n` + stop);
-      const b = before?.[fdir], after = state(fdir);
-      if (!b || !after || (b.head === after.head && b.status === after.status && b.finger === after.finger)) continue;
+      if (!(fdir in before)) block(`site-factory: that command created the factory folder (${path.basename(fdir)}/), which a site session must never do.\n` + stop);
+      const b = before[fdir], after = afters[dirs.indexOf(fdir)];
+      if (b === null && after === null) continue; // not a git repo: the text check is its only protection
+      if (b?.error || after?.error) { unverified.push(`${path.basename(fdir)}/: ${(b?.error || after.error)}`); continue; }
+      if (!b || !after) block(`site-factory: that command ${b ? "removed the git repo of" : "made a git repo in"} the factory (${path.basename(fdir)}/), which a site session must never do.\n` + stop);
+      if (b.head === after.head && b.status === after.status && b.finger === after.finger) continue;
       const was = new Set(b.status.split("\n")), changed = after.status.split("\n").filter((l) => l && !was.has(l));
       block(
         `site-factory: that command changed the factory (${path.basename(fdir)}/), which a site session must never do.\n` +
@@ -118,12 +166,16 @@ if (tool === "Bash") {
         stop
       );
     }
+    // Not proof of a change, and not proof of none: say so plainly instead of passing silently.
+    if (unverified.length) block(`site-factory: the factory guard could not verify that this command left the factory unchanged (${unverified.join("; ")}). ` +
+      `It is not reporting a change. Tell the owner, who can check the factory with git status; until it is fixed the guard's after-command check is off for that folder.`);
     process.exit(0);
   }
   // Every existing factory folder gets a key (null when it is not a git repo), so one created later is noticed.
   const now = {};
-  for (const fdir of factoryDirs(ws)) now[fdir] = state(fdir);
-  try { fs.writeFileSync(stamp, JSON.stringify(now)); } catch {}
+  const dirsNow = factoryDirs(ws), states = await Promise.all(dirsNow.map(state));
+  dirsNow.forEach((fdir, i) => { now[fdir] = states[i]; });
+  try { writeAtomic(stamp, JSON.stringify(now)); } catch {} // a missing record is reported after the command
 
   // Text fed by a here-document to plain `cat` is data, not a command: notes that mention the factory may be
   // written into site files. Text fed to anything else (bash, sh, python, node...) can run, so it still counts.
@@ -141,7 +193,7 @@ if (tool === "Bash") {
   // Anything this misses is caught after the command runs by the git-state check above.
   let dir = path.resolve(cwd), prevDir = dir;
   const stack = [];
-  const resolves = (t) => { try { return inFactory(canon(path.resolve(dir, t))); } catch { return false; } };
+  const resolves = (t) => { try { return canonReadings(t, dir).some(inFactory); } catch { return false; } };
   // A variable or backtick cannot be resolved: it counts only when a whole path segment is website-factory (a bare
   // factory segment is a common site folder name, so it is left to the PostToolUse git-state check). A glob counts
   // when a whole segment is website-factory (the old rule) or the folder before its first glob character
@@ -243,7 +295,7 @@ if (tool === "Bash") {
         const sub = args[i] || "", rest = args.slice(i + 1);
         const read = GIT_READ.has(sub) || (gitListOnly[sub] && (sub === "config" ? rest.some((r) => gitListOnly.config.test(r)) : rest.length === 0 || rest.every((r) => gitListOnly[sub].test(r) || r.startsWith("--format"))));
         let inRepo; try { inRepo = inFactory(canon(repo)); } catch { inRepo = false; }
-        const pathInF = rest.some((r) => !r.startsWith("-") && (() => { try { return inFactory(canon(path.resolve(repo, r))); } catch { return false; } })());
+        const pathInF = rest.some((r) => !r.startsWith("-") && (() => { try { return canonReadings(r, repo).some(inFactory); } catch { return false; } })());
         if (!read && (inRepo || pathInF)) block(why);
       } else if (/^(npm|pnpm|yarn|bun|npx)$/.test(word)) {
         let tdir = dir; for (let i = 0; i < args.length; i++) { const m = args[i].match(/^--(?:prefix|cwd|dir)(?:=(.*))?$/); if (m) tdir = path.resolve(dir, m[1] ?? args[i + 1] ?? ""); if (args[i] === "-C") tdir = path.resolve(dir, args[i + 1] || ""); }
@@ -273,6 +325,12 @@ if (tool === "Bash") {
         const ti = args.findIndex((x) => x === "-t" || x.startsWith("--target-directory"));
         const dest = ti >= 0 ? (args[ti].includes("=") ? args[ti].split("=")[1] : args[ti + 1]) : plain[plain.length - 1];
         if (isF(dest)) block(why);
+        // A hard link (ln without -s, cp -l or --link) shares the factory file's content: a later write to the site copy
+        // changes the factory, and the Write tool has no after-check to see it.
+        const hard = (word === "ln" && !args.some((x) => /^-\w*s/.test(x) || x === "--symbolic")) || (word === "cp" && args.some((x) => /^-\w*l/.test(x) || /^--li/.test(x)));
+        if (hard && plain.slice(0, ti >= 0 ? undefined : -1).some(isF)) block(why);
+        if (word === "rsync" && args.some((x, i) => { const m = x.match(/^--link-dest(?:=(.*))?$/); return m && isF(m[1] ?? args[i + 1]); })) block(why);
+      } else if (word === "link") { if (args.slice(0, 1).some(isF)) block(why); // link SOURCE DEST: a hard link of the source
       } else if (WRITE_ALL.has(word)) {
         let targets = plain;
         if (word === "chmod" || word === "chown") targets = plain.slice(1);

@@ -12,16 +12,16 @@
 //   text, 3:1 for 24px and up or 18.66px bold and up), a summary; exit 1 if any element fails.
 // DO NOT USE FOR: text drawn inside images or canvas (no computed colour), focus or non-text contrast (icons,
 //   borders), or a token-level palette check (`node <plugin>/skills/site-brief/scripts/colour-check.mjs <palettes.json>`).
-import { chromium, launchOpts } from "../../../scripts/browser.mjs";
+import { chromium, launchOpts, gotoSafe } from "../../../scripts/browser.mjs";
 const [url, selArg, wArg, theme = "light"] = process.argv.slice(2);
 if (!url) { console.error("usage: node pixel-contrast.mjs <url> [selector] [width=1440] [theme=light|dark]"); process.exit(2); }
 const W = Number(wArg || 1440), H = 900;
 const SEL = selArg || "h1, h2, h3, h4, h5, h6, p, li, a, button, label, figcaption, blockquote, dt, dd, td, th, span, small, strong, em, b";
 
 const browser = await chromium.launch(launchOpts());
-const page = await browser.newPage({ viewport: { width: W, height: H }, reducedMotion: "reduce", colorScheme: theme });
-const blank = await browser.newPage(); // decodes screenshots away from the site's own CSP
-await page.goto(url, { waitUntil: "networkidle" });
+const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: W, height: H }, reducedMotion: "reduce", colorScheme: theme });
+const blank = await browser.newPage({ serviceWorkers: "block" }); // decodes screenshots away from the site's own CSP
+await gotoSafe(page, url, { waitUntil: "networkidle" });
 await page.evaluate(() => document.fonts.ready);
 await page.waitForTimeout(800);
 const n = await page.evaluate((sel) => {

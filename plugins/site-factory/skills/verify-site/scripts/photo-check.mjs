@@ -14,7 +14,7 @@
 //   is not photo-led (it reports and passes).
 import fs from "node:fs";
 import path from "node:path";
-import { chromium, launchOpts } from "../../../scripts/browser.mjs";
+import { chromium, launchOpts, gotoSafe } from "../../../scripts/browser.mjs";
 
 const a = process.argv.slice(2);
 const opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
@@ -39,9 +39,9 @@ console.log(`DNA.md Imagery plan: ${photoRows.length} photo row(s) of ${plan.len
 const browser = await chromium.launch(launchOpts());
 let photos = [];
 try {
-  const page = await browser.newPage({ viewport: { width: W, height: 900 } });
+  const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: W, height: 900 } });
   page.setDefaultTimeout(30000);
-  await page.goto(url, { waitUntil: "networkidle" });
+  await gotoSafe(page, url, { waitUntil: "networkidle" });
   const h = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < h; y += 700) { await page.evaluate((v) => window.scrollTo(0, v), y); await page.waitForTimeout(250); } // load lazy images
   photos = await page.evaluate(() => {

@@ -13,7 +13,7 @@
 //   covered, any blank band reaches 40 vh, or any section padding passes its limit.
 // DO NOT USE FOR: horizontal overflow, console errors or header stacking (the matrix sweep), or judging whether
 //   the content on screen is good.
-import { chromium, launchOpts } from "../../../scripts/browser.mjs";
+import { chromium, launchOpts, gotoSafe } from "../../../scripts/browser.mjs";
 const [url, wArg = "375,640,768,1024,1440"] = process.argv.slice(2);
 if (!url) { console.error("usage: node runway.mjs <url> [widths=375,640,768,1024,1440]"); process.exit(2); }
 const HEIGHTS = { 375: 812, 640: 900, 768: 1024, 1024: 768, 1440: 900 };
@@ -23,8 +23,8 @@ const browser = await chromium.launch(launchOpts());
 let fails = 0;
 for (const w of wArg.split(",").map(Number)) {
   const h = HEIGHTS[w] || 900;
-  const page = await browser.newPage({ viewport: { width: w, height: h } });
-  await page.goto(url, { waitUntil: "networkidle" }); await page.waitForTimeout(2000);
+  const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: w, height: h } });
+  await gotoSafe(page, url, { waitUntil: "networkidle" }); await page.waitForTimeout(2000);
   const total = await page.evaluate(() => document.documentElement.scrollHeight);
   const steps = [];
   for (let y = 0; y < total - h / 4; y += Math.round(h / 2)) {

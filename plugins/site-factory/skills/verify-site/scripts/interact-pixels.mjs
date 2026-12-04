@@ -17,7 +17,7 @@
 //   more than 1% at rest (motion would hide a control that does nothing: stop the loop or pass a calmer visual).
 // DO NOT USE FOR: checking logic or data (use unit tests), or visuals that only change on scroll
 //   (use the continuity scripts).
-import { chromium, launchOpts } from "../../../scripts/browser.mjs";
+import { chromium, launchOpts, gotoSafe } from "../../../scripts/browser.mjs";
 
 const argv = process.argv.slice(2), pos = [], mode = {};
 for (let i = 0; i < argv.length; i++) {
@@ -37,11 +37,11 @@ const MIN_CHANGE = Number(minChangeArg ?? 2);
 const MIN_DIFF = Number(minDiffArg ?? 1);
 
 const browser = await chromium.launch(launchOpts());
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
 
 async function fresh() {
   const p = await ctx.newPage();
-  await p.goto(url, { waitUntil: "networkidle" });
+  await gotoSafe(p, url, { waitUntil: "networkidle" });
   await p.evaluate(() => document.fonts.ready);
   await settle(p);
   return p;

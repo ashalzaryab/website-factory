@@ -4,6 +4,22 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.1.0]
+### Security
+- Browser scripts run every page behind a network fence: no request, redirect, frame or WebSocket may reach a private, local or cloud metadata address, and public addresses are checked again at connection time. Your own preview loads normally; your local network stays out of reach.
+- Push gate and factory guard: stricter path checks (symlinks, hard links, relative paths), unreadable hook input refused, single-use approvals.
+- The account and chat gates run only against local URLs (or a host named exactly with `--allow-host`); the chat gate fails when it finds nothing to check, and the sanity gate passes a check only on the responses it expects.
+- Image generation refuses a plain-http API address for a remote host and a symlinked output path.
+
+### Changed
+- Node 22.19 or newer is required.
+- The factory guard checks the factory in parallel, about four times faster per command.
+- The push gate allows plain reads of its own settings folder.
+
+### Added
+- Continuous integration: every self-test on two Node versions, plus an em-dash check.
+- SECURITY.md: what each protection is and how to harden a setup further.
+
 ## [1.0.1]
 - Plugin icon for the plugin directory.
 

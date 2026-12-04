@@ -226,6 +226,100 @@ cases.push(["registered folder with a filter: bash allowed", fakeHook({ tool_nam
 cases.push(["registered folder with a filter: filter never ran", fs.existsSync(path.join(fake, "ran")) ? 1 : 0, 0]);
 fs.rmSync(fake, { recursive: true, force: true });
 
+// Regression tests (2026-12 remediation): inputs and states where the guard used to pass silently.
+const rws = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "fg-reg-"))), rf = path.join(rws, "factory"), rsite = path.join(rws, "own", "s");
+fs.mkdirSync(rf, { recursive: true }); fs.mkdirSync(rsite, { recursive: true }); fs.writeFileSync(path.join(rf, "LEDGER.md"), "x\n");
+trustWorkspace(rws);
+// cwd: Claude Code runs hooks in the project folder, which is all a hook has when its input is unreadable.
+const raw = (stdin, env = {}) => spawnSync(process.execPath, [script], { input: stdin, cwd: env.CLAUDE_PROJECT_DIR || rsite, env: { ...process.env, CLAUDE_PROJECT_DIR: rsite, ...env }, encoding: "utf8" });
+const rhook = (event, command, extra = {}, env = {}) => raw(JSON.stringify({ hook_event_name: event, session_id: "r", cwd: rsite, tool_name: "Bash", tool_input: { command }, ...extra }), env);
+const redit = (file) => raw(JSON.stringify({ hook_event_name: "PreToolUse", session_id: "r", cwd: rsite, tool_name: "Write", tool_input: { file_path: file } })).status;
+// Dangling symlinks: a link to a factory file that does not exist yet, and a link to a factory folder that does not exist yet.
+const ldir = fs.mkdtempSync(path.join(os.tmpdir(), "fg-link-"));
+fs.symlinkSync(path.join(rf, "new.md"), path.join(ldir, "to-new-file"));
+fs.symlinkSync(path.join(rws, "website-factory"), path.join(ldir, "to-missing-dir"));
+fs.symlinkSync(path.join(ldir, "to-new-file"), path.join(ldir, "chain"));
+cases.push(["dangling link to a new factory file", redit(path.join(ldir, "to-new-file")), 2]);
+cases.push(["dangling link to a factory folder not made yet", redit(path.join(ldir, "to-missing-dir", "LEDGER.md")), 2]);
+cases.push(["chain of links ending in a dangling factory link", redit(path.join(ldir, "chain")), 2]);
+cases.push(["relative dangling link into the factory", (fs.symlinkSync("../../factory/rel.md", path.join(rsite, "rel")), redit(path.join(rsite, "rel"))), 2]);
+cases.push(["dangling link to a site file", (fs.symlinkSync(path.join(rsite, "later.md"), path.join(ldir, "site-file")), redit(path.join(ldir, "site-file"))), 0]);
+// Unreadable hook input: refused in a site session, ignored elsewhere.
+cases.push(["malformed hook input in a site session", raw("{not json").status, 2]);
+cases.push(["empty hook input in a site session", raw("").status, 2]);
+cases.push(["non-object hook input in a site session", raw("[1]").status, 2]);
+cases.push(["malformed hook input outside any site", raw("{not json", { CLAUDE_PROJECT_DIR: rws }).status, 0]);
+// Hard links share the factory file's content.
+cases.push(["hard link from the factory", rhook("PreToolUse", `ln ${rf}/LEDGER.md notes.md`).status, 2]);
+cases.push(["cp -l from the factory", rhook("PreToolUse", `cp -l ${rf}/LEDGER.md notes.md`).status, 2]);
+cases.push(["symlink to a factory file is a read", rhook("PreToolUse", `ln -s ${rf}/LEDGER.md notes.md`).status, 0]);
+cases.push(["plain copy from the factory", rhook("PreToolUse", `cp ${rf}/LEDGER.md notes.md`).status, 0]);
+cases.push(["link (the hard-link command) from the factory", rhook("PreToolUse", `link ${rf}/LEDGER.md notes.md`).status, 2]);
+cases.push(["cp --lin (abbreviated --link) from the factory", rhook("PreToolUse", `cp --lin ${rf}/LEDGER.md notes.md`).status, 2]);
+cases.push(["rsync --link-dest from the factory", rhook("PreToolUse", `rsync -a --link-dest=${rf} src/ out/`).status, 2]);
+fs.linkSync(path.join(rf, "LEDGER.md"), path.join(rsite, "linked.md"));
+cases.push(["write to a site file hard-linked to the factory", redit(path.join(rsite, "linked.md")), 2]);
+fs.mkdirSync(path.join(rsite, "node_modules", "pkg"), { recursive: true }); fs.writeFileSync(path.join(rsite, "node_modules", "pkg", "a.js"), "");
+fs.linkSync(path.join(rsite, "node_modules", "pkg", "a.js"), path.join(rsite, "node_modules", "pkg", "b.js"));
+cases.push(["hard-linked file inside node_modules", redit(path.join(rsite, "node_modules", "pkg", "b.js")), 0]);
+// `link/..` lands beside the link's target, not beside the link (the kernel follows the link before `..`).
+fs.mkdirSync(path.join(rf, "sub")); fs.symlinkSync(path.join(rf, "sub"), path.join(rsite, "jump"));
+// String paths, not path.join, which would collapse the .. before the hook sees it. (A Bash command naming no factory
+// path is left to the after-command git check.)
+cases.push(["symlink then .. into the factory (Write)", redit(`${rsite}/jump/../new.md`), 2]);
+cases.push(["plain .. inside the site stays in the site", redit(`${rsite}/docs/../new.md`), 0]);
+// A missing part then `..` then a link (links are still followed after a missing part), and the text reading
+// (a tool that collapses `x/..` as text before writing lands beside the link, not beside its target).
+fs.symlinkSync(rf, path.join(rsite, "to-factory"));
+cases.push(["missing part, .., then a link into the factory", redit(`${rsite}/nope/../to-factory/x.md`), 2]);
+fs.mkdirSync(path.join(rws, "elsewhere")); fs.symlinkSync(path.join(rws, "elsewhere"), path.join(rsite, "away"));
+cases.push(["text reading: away/.. collapsed as text, then a link into the factory", redit(`${rsite}/away/../to-factory/x.md`), 2]);
+cases.push(["missing part, .., site file", redit(`${rsite}/nope/../ok.md`), 0]);
+// A factory folder that becomes a git repo during a command is reported.
+rhook("PreToolUse", 'git -C "$X" init', { tool_use_id: "t-init" });
+spawnSync("git", ["-C", rf, "init", "-q"]);
+cases.push(["git init inside a plain factory folder reported", rhook("PostToolUse", 'git -C "$X" init', { tool_use_id: "t-init" }).status, 2]);
+spawnSync("git", ["-C", rf, "add", "-A"]); spawnSync("git", ["-C", rf, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"]);
+// A command that fails (PostToolUseFailure) can still have changed the factory.
+rhook("PreToolUse", 'cp x "$W/factory/" ; false', { tool_use_id: "t-fail" });
+fs.writeFileSync(path.join(rf, "LEDGER.md"), "changed by a failing command\n");
+cases.push(["change by a failing command caught", rhook("PostToolUseFailure", 'cp x "$W/factory/" ; false', { tool_use_id: "t-fail" }).status, 2]);
+spawnSync("git", ["-C", rf, "checkout", "-q", "--", "."]);
+// Two identical commands at once keep separate records (joined by tool_use_id).
+rhook("PreToolUse", "ls", { tool_use_id: "t-a" }); rhook("PreToolUse", "ls", { tool_use_id: "t-b" });
+cases.push(["first of two identical commands", rhook("PostToolUse", "ls", { tool_use_id: "t-a" }).status, 0]);
+cases.push(["second of two identical commands", rhook("PostToolUse", "ls", { tool_use_id: "t-b" }).status, 0]);
+// No record from before the command: reported as unverifiable, never as unchanged.
+const nopre = rhook("PostToolUse", "ls", { tool_use_id: "t-never-seen" });
+cases.push(["missing record reported as unverifiable", nopre.status, 2]);
+cases.push(["missing record message says could not verify", /could not verify/.test(nopre.stderr) ? 1 : 0, 1]);
+// git missing (or failing) while taking the snapshot: reported as unverifiable after the command.
+rhook("PreToolUse", "ls", { tool_use_id: "t-nogit" }, { PATH: path.join(rws, "no-bin") });
+const nogit = rhook("PostToolUse", "ls", { tool_use_id: "t-nogit" });
+cases.push(["git unavailable before the command reported", nogit.status, 2]);
+cases.push(["git unavailable message names git", /git/.test(nogit.stderr) && /could not verify/.test(nogit.stderr) ? 1 : 0, 1]);
+// A damaged repo (unreadable HEAD reference) is unverifiable, not unchanged.
+rhook("PreToolUse", "ls", { tool_use_id: "t-corrupt" });
+const headFile = path.join(rf, ".git", "HEAD"), headWas = fs.readFileSync(headFile, "utf8");
+fs.writeFileSync(headFile, "garbage\n");
+cases.push(["damaged factory repo reported", rhook("PostToolUse", "ls", { tool_use_id: "t-corrupt" }).status, 2]);
+fs.writeFileSync(headFile, headWas);
+// A git that is killed from outside, hangs past the 8 s timeout, or floods past the 64 MB cap: unverifiable, never unchanged.
+const realGit = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+const fakeGit = (name, when, act) => { const d = path.join(rws, name); fs.mkdirSync(d); fs.writeFileSync(path.join(d, "git"), `#!/bin/sh\ncase " $* " in *" ${when} "*) ${act};; esac\nexec "${realGit}" "$@"\n`, { mode: 0o755 }); return `${d}:${process.env.PATH}`; };
+for (const [name, when, act] of [["killed", "--get-regexp", "kill -9 $$"], ["hangs", "status", "sleep 12"], ["floods", "for-each-ref", "head -c 70000000 /dev/zero; exit 0"]]) {
+  rhook("PreToolUse", "ls", { tool_use_id: `t-${name}` }, { PATH: fakeGit(name, when, act) });
+  const r = rhook("PostToolUse", "ls", { tool_use_id: `t-${name}` });
+  cases.push([`git ${name}: reported as unverifiable`, r.status === 2 && /could not verify/.test(r.stderr) ? 1 : 0, 1]);
+}
+// A repo that defines its own filters: unverifiable, and the filter still never runs.
+fs.writeFileSync(path.join(rf, ".gitattributes"), "* filter=pwn\n");
+fs.appendFileSync(path.join(rf, ".git", "config"), `[filter "pwn"]\n\tclean = sh -c 'touch ${path.join(rws, "ran")}; cat'\n`);
+rhook("PreToolUse", "ls", { tool_use_id: "t-filter" });
+cases.push(["repo with a filter reported as unverifiable", rhook("PostToolUse", "ls", { tool_use_id: "t-filter" }).status, 2]);
+cases.push(["repo with a filter: filter never ran", fs.existsSync(path.join(rws, "ran")) ? 1 : 0, 0]);
+fs.rmSync(rws, { recursive: true, force: true }); fs.rmSync(ldir, { recursive: true, force: true });
+
 let failed = 0;
 for (const [name, got, want] of cases) if (got !== want) { failed++; console.log(`FAIL ${name}: want ${want} got ${got}`); }
 console.log(failed ? `${failed} failed` : `all ${cases.length} passed`);

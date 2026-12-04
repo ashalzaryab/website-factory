@@ -28,7 +28,9 @@ const q = encodeURIComponent('*[_id in path("drafts.**")][0...5]{_id}');
 const drafts = await get(`${api}/v${v}/data/query/${dataset}?query=${q}&perspective=drafts`);
 let leaked = 0;
 try { const body = JSON.parse(drafts.text); leaked = Array.isArray(body.result) ? body.result.filter((d) => String(d?._id || "").startsWith("drafts.")).length : 0; } catch {}
-check("1. drafts unreadable without a token", drafts.status !== 0 && leaked === 0, drafts.status === 0 ? `API not reachable (${drafts.text})` : `status ${drafts.status}, ${leaked} draft(s) returned`);
+// Only an answer proves it: 200 with no drafts, or 401/403. A 404 (wrong project or dataset), 3xx or 5xx proves nothing.
+let answered = false; try { answered = drafts.status === 200 && Array.isArray(JSON.parse(drafts.text).result); } catch {}
+check("1. drafts unreadable without a token", (answered && leaked === 0) || [401, 403].includes(drafts.status), drafts.status === 0 ? `API not reachable (${drafts.text})` : `status ${drafts.status}, ${leaked} draft(s) returned`);
 
 // 2. A mutation without a token is refused.
 // dryRun: if the dataset wrongly accepts the write, nothing is stored (Sanity mutate API parameter).
@@ -44,7 +46,8 @@ check("3. draft mode refuses a wrong secret", dm.status === 401 || dm.status ===
 const hook = opt("webhook");
 if (hook) {
   const wh = await get(new URL(hook, site), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ _type: "probe" }) });
-  check("4. webhook refuses an unsigned request", wh.status >= 400 && wh.status < 500, `status ${wh.status}`);
+    // 400, 401 or 403 is the handler refusing the signature; 404, 405 or 429 means it never ran.
+  check("4. webhook refuses an unsigned request", [400, 401, 403].includes(wh.status), `status ${wh.status}`);
 } else if (args.includes("--no-webhook")) console.log("N/A   4. webhook: --no-webhook (the site has no revalidation webhook)");
 else { skipped++; console.log("SKIPPED  4. webhook: pass --webhook <path> if the site has a revalidation webhook, or --no-webhook if it has none"); }
 
@@ -54,7 +57,7 @@ const page = await get(site);
 const scripts = [...page.text.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => new URL(m[1], site)).filter((u) => u.origin === new URL(site).origin).map((u) => u.href).slice(0, 40);
 let found = /\bsk[A-Za-z0-9]{60,}\b/.test(page.text) ? "the HTML" : "";
 for (const s of scripts) { if (found) break; const js = await get(s); if (/\bsk[A-Za-z0-9]{60,}\b/.test(js.text)) found = s; }
-check("5. no Sanity token in the page or its scripts", page.status >= 200 && page.status < 400 && !found, found ? `token pattern in ${found}` : `${scripts.length} script(s) read`);
+check("5. no Sanity token in the page or its scripts", page.status >= 200 && page.status < 300 && !found, found ? `token pattern in ${found}` : `${scripts.length} script(s) read`);
 
 const failed = results.filter((r) => !r).length;
 console.log(failed ? `\nSANITY GATE FAILED (${failed}).` : skipped ? "\nNOT CLEAN: check 4 SKIPPED (give --webhook or --no-webhook)." : "\nSanity gate passed. Also record by hand: dataset visibility, the CORS list and each member's role (admin-sanity.md section 5).");

@@ -2,6 +2,9 @@
   "name": "site-factory-tools",
   "private": true,
   "description": "Pinned browser and audit tools for the site-factory scripts. Installed by scripts/setup.mjs; never shipped in a site.",
+  "engines": {
+    "node": ">=22.19"
+  },
   "dependencies": {
     "lighthouse": "13.6.0",
     "playwright-core": "1.65.0",

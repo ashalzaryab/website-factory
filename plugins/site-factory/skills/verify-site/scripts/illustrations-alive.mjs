@@ -13,15 +13,15 @@
 //   everything inside it. Use it only for what is not an illustration; a drawing that should move stays unmarked.
 // DO NOT USE FOR: proving a drawing responds to its own controls (use interact-pixels.mjs), or
 //   reduced-motion behaviour (run the continuity scripts with reduced motion).
-import { chromium, launchOpts } from "../../../scripts/browser.mjs";
+import { chromium, launchOpts, gotoSafe } from "../../../scripts/browser.mjs";
 
 const [url, widthArg] = process.argv.slice(2);
 if (!url) { console.error("usage: node illustrations-alive.mjs <url> [width=1440]"); process.exit(2); }
 const W = Number(widthArg ?? 1440);
 
 const browser = await chromium.launch(launchOpts());
-const page = await browser.newPage({ viewport: { width: W, height: 900 } });
-await page.goto(url, { waitUntil: "networkidle" });
+const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: W, height: 900 } });
+await gotoSafe(page, url, { waitUntil: "networkidle" });
 // Playwright's evaluate runs this fixed function in the test browser; no eval() of page content.
 const n = await page.evaluate(() => {
   const els = [...document.querySelectorAll("svg, canvas, [data-illustration]")].filter((e) => {

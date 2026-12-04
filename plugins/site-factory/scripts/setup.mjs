@@ -61,8 +61,9 @@ const scaffold = () => {
 const register = () => console.log(`\n== ${trustWorkspace(ws) ? "Registered" : "Already registered"} this workspace for the plugin's hooks: ${ws} (list: ${workspacesFile})`);
 if (process.argv.includes("--trust")) { scaffold(); register(); process.exit(0); }
 
-const major = Number(process.versions.node.split(".")[0]);
-if (major < 22) fail(`Node 22 or newer is needed (found ${process.version}).`);
+// 22.19 is the floor of the pinned tools (lighthouse declares engines node >=22.19).
+const [major, minor] = process.versions.node.split(".").map(Number);
+if (major < 22 || (major === 22 && minor < 19)) fail(`Node 22.19 or newer is needed (found ${process.version}).`);
 // Tools live per user, outside the plugin: an installed plugin is a cache copy replaced on every update.
 const tools = path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"), "site-factory", "tools");
 fs.mkdirSync(tools, { recursive: true });

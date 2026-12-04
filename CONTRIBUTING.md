@@ -36,7 +36,7 @@ node website-factory/plugins/site-factory/scripts/banned-check.test.mjs
 claude plugin validate website-factory/plugins/site-factory --strict
 ```
 
-All must pass. CI runs the three hook self-tests above and an em-dash check on Node 22 and 24 on every pull request and push to main; it does not run setup or `claude plugin validate`, so run those yourself.
+All must pass. CI installs the pinned tools and headless browser, runs every `*.test.mjs` under `plugins/` and an em-dash check on Node 22.19 (the floor) and 24 on every pull request and push to main; it does not run setup or `claude plugin validate`, so run those yourself.
 
 ## Pull requests
 - One topic per pull request, with a description of what changed, why, and how you verified it (commands and output).

@@ -13,15 +13,17 @@
 //   (secret 1x0000000000000000000000000000000AA, site key 1x00000000000000000000AA; the widget then sends the
 //   token XXXX.DUMMY.TOKEN.XXXX), never against production keys. The live checks spend about 20 small model calls.
 // Inputs: node chat-gate.mjs <site dir> <base url> [--phone <text the handoff shows>] [--disabled] [--static-only]
-// Returns: exit 0 when every automated check passes, 1 on any FAIL, 2 on bad arguments. MANUAL lines (the FaqBot screenshot after
+//   [--allow-host <exact hostname of a non-production preview>]. Only a local base URL runs by default.
+// Returns: exit 0 when every automated check passes, 1 on any FAIL, 2 on bad arguments or a refused host. MANUAL lines (the FaqBot screenshot after
 //   --disabled) are listed for the person running it and do not fail the run.
 // DO NOT USE FOR: proving the answers are true (that is the scorecard's 10 plus 5 question honesty test), load
 //   testing, or any URL the site's owner has not approved for testing.
 import fs from "node:fs";
 import path from "node:path";
+import { isLocalUrl } from "../../../scripts/net.mjs";
 
 const args = process.argv.slice(2);
-const [siteArg, baseArg] = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1] === "--phone"));
+const [siteArg, baseArg] = args.filter((a, i) => !a.startsWith("--") && !["--phone", "--allow-host"].includes(args[i - 1]));
 const flag = (f) => args.includes(f);
 const phone = args.includes("--phone") ? args[args.indexOf("--phone") + 1] : null;
 if (!siteArg || (!baseArg && !flag("--static-only"))) {
@@ -29,7 +31,17 @@ if (!siteArg || (!baseArg && !flag("--static-only"))) {
   process.exit(2);
 }
 const site = path.resolve(siteArg);
-const url = baseArg ? new URL("/api/chat", baseArg).toString() : null;
+let url = null;
+if (baseArg) {
+  try { url = new URL("/api/chat", baseArg); } catch { console.error(`chat-gate: not a URL: ${baseArg}`); process.exit(2); }
+  // Live checks burst the limiter and spend model calls: a preview host runs only when named exactly.
+  const allow = args.includes("--allow-host") ? args[args.indexOf("--allow-host") + 1] : null;
+  if (!/^https?:$/.test(url.protocol) || (!isLocalUrl(url.href) && allow?.toLowerCase() !== url.hostname)) {
+    console.error(`chat-gate: refusing ${url.origin}: only a local base URL runs by default. For a non-production preview pass --allow-host ${url.hostname}. Never production.`);
+    process.exit(2);
+  }
+  url = url.toString();
+}
 let fails = 0;
 const say = (status, check, detail) => { if (status === "FAIL") fails++; console.log(`18 | ${status} | ${check} | ${detail}`); };
 
@@ -44,6 +56,7 @@ const walk = (dir, out = []) => {
   return out;
 };
 const files = SRC.flatMap((d) => walk(d));
+if (!files.length) say("FAIL", "source files found", `none under app, components, lib or src in ${site}: wrong folder?`);
 const keyHits = files.filter((f) => fs.readFileSync(f, "utf8").includes("ANTHROPIC_API_KEY"));
 say(keyHits.length ? "FAIL" : "PASS", "ANTHROPIC_API_KEY named in source", keyHits.length ? keyHits.map((f) => path.relative(site, f)).join(", ") : `0 of ${files.length} source files (the provider reads the env itself)`);
 const pub = new Set();
@@ -62,7 +75,8 @@ else {
   walkAll(staticDir);
   const all = bundle.join("\n");
   const leaked = probes.filter((l) => all.includes(l));
-  say(leaked.length ? "FAIL" : "PASS", "knowledge.md text in client bundle", leaked.length ? `${leaked.length} line(s), first: "${leaked[0].slice(0, 60)}"` : `0 of ${probes.length} knowledge lines found in .next/static`);
+  if (!probes.length) say("FAIL", "knowledge.md text in client bundle", "knowledge.md has no line of 24+ characters to probe with");
+  else say(leaked.length ? "FAIL" : "PASS", "knowledge.md text in client bundle", leaked.length ? `${leaked.length} line(s), first: "${leaked[0].slice(0, 60)}"` : `0 of ${probes.length} knowledge lines found in .next/static`);
 }
 if (flag("--static-only")) finish();
 
@@ -70,7 +84,7 @@ if (flag("--static-only")) finish();
 const DUMMY = "XXXX.DUMMY.TOKEN.XXXX";
 const msg = (text, i = 0) => ({ id: `m${i}`, role: "user", parts: [{ type: "text", text }] });
 async function post(body, cookie) {
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
+  const res = await fetch(url, { method: "POST", redirect: "manual", headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
   const raw = await res.text();
   // The UI message stream is server-sent events: "data: {json}" lines; text arrives in text-delta chunks.
   let text = "";

@@ -21,16 +21,16 @@
 //   no overshoot (a cubic-bezier y outside 0..1) anywhere.
 // DO NOT USE FOR: judging taste (it cannot see whether a drawing is good), proving interaction
 //   (interact-pixels.mjs) or proving drawings move (illustrations-alive.mjs).
-import { chromium, launchOpts } from "../../../scripts/browser.mjs";
+import { chromium, launchOpts, gotoSafe } from "../../../scripts/browser.mjs";
 
 const [url, widthArg, strictArg] = process.argv.slice(2);
 if (!url) { console.error("usage: node premium-metrics.mjs <url> [width=1440] [strict ids]"); process.exit(2); }
 const STEPS = 5, FLAT = 0.45, PRIM = 0.4, CMDS = 7.5, LOOPS = 0, PERIOD = 4000; // LOOPS 0: no endless loop outside the showcase (build-site motion.md, the 5 second rule)
 const W = Number(widthArg ?? 1440);
 const browser = await chromium.launch(launchOpts());
-const page = await browser.newPage({ viewport: { width: W, height: 900 } });
-const blank = await browser.newPage(); // decodes screenshots, away from the site's own CSP
-await page.goto(url, { waitUntil: "networkidle" });
+const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: W, height: 900 } });
+const blank = await browser.newPage({ serviceWorkers: "block" }); // decodes screenshots, away from the site's own CSP
+await gotoSafe(page, url, { waitUntil: "networkidle" });
 const fails = [], unmeasured = [];
 
 // Pixel measures, run in the blank page (OKLCH from sRGB).

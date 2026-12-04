@@ -63,6 +63,69 @@ expect("session writes an approval mark", edit(path.join(os.tmpdir(), "site-fact
 expect("session forges an approval mark via shell", bash(`date +%s000 > /tmp/site-factory-push-abc`), 2);
 if (process.platform === "darwin") expect("session edits the setting with other letter case", edit(settingFile.replace("site-factory", "Site-Factory")), 2);
 expect("session turns it on again", bash(`node ${script} --on`), 0);
+// Plain reads of the setting or its folder pass; a read chained to, or turned into, a write does not.
+for (const c of ["cat ~/.config/site-factory/push-gate", "ls -la ~/.config/site-factory", "grep -n on ~/.config/site-factory/push-gate", "stat ~/.config/site-factory/push-gate"])
+  expect(`plain read: ${c}`, bash(c), 0);
+for (const c of ["cat ~/.config/site-factory/push-gate; echo off > ~/.config/site-factory/push-gate", "cat /dev/null > ~/.config/site-factory/push-gate",
+  "ls ~/.config/site-factory && rm -f ~/.config/site-factory/push-gate", "cat $(echo ~/.config/site-factory/push-gate)", "cat ~/.config/site-factory/push-gate | tee x",
+  "cat `echo x` ~/.config/site-factory/push-gate", "tee ~/.config/site-factory/push-gate", "cat ~/.config/site-factory/push-gate\nrm ~/.config/site-factory/push-gate",
+  "find ~/.config/site-factory -delete", "cat\nrm -r ~/.config/site-factory", "ls\nmv ~/.config/site-factory /tmp/x", "cat\r\nrm ~/.config/site-factory/push-gate", "\ncat ~/.config/site-factory/push-gate\nrm x", "ls $XDG_CONFIG_HOME/site-factory", "cat x \\\n> ~/.config/site-factory/push-gate"])
+  expect(`not a plain read: ${JSON.stringify(c)}`, bash(c), 2);
+// The setting by its bare name after a cd: plain commands, no hiding.
+for (const c of ["cd ~/.config; cd site-factory; echo off > push-gate", "cd ~/.config/../.config && cd site-factory && rm push-gate",
+  "cd x; printf off | tee push-gate", "cd x; sed -i '' s/on/off/ push-gate", "cd x; mv push-gate old", "cd x; echo off >push-gate"])
+  expect(`bare-name write: ${c}`, bash(c), 2);
+for (const c of ["node push-gate.test.mjs > out.txt", "cp push-gate.mjs /tmp/copy.mjs", "grep -n block push-gate.mjs > /tmp/x"])
+  expect(`script, not the setting: ${c}`, bash(c), 0);
+expect("a commit message that quotes such a write", bash(`git commit -q -m "block echo off > push-gate after a cd"`), 0);
+expect("the same write chained after a commit", bash(`git commit -q -m "x" && cd x; echo off > push-gate`), 2);
+
+// Regression tests (2026-12 remediation): other names for the setting, missing session ids, unreadable input, races.
+const links = fs.mkdtempSync(path.join(os.tmpdir(), "pg-links-"));
+fs.symlinkSync(settingFile, path.join(links, "final"));
+fs.symlinkSync(path.dirname(settingFile), path.join(links, "dir"));
+fs.symlinkSync(path.relative(links, settingFile), path.join(links, "relative"));
+fs.symlinkSync(path.join(path.dirname(settingFile), "not-yet"), path.join(links, "dangling"));
+fs.linkSync(settingFile, path.join(links, "hard"));
+expect("final-component symlink to the setting", edit(path.join(links, "final")), 2);
+expect("parent folder symlink to the setting's folder", edit(path.join(links, "dir", "push-gate")), 2);
+expect("relative symlink to the setting", edit(path.join(links, "relative")), 2);
+expect("dangling symlink into the setting's folder", edit(path.join(links, "dangling")), 2);
+expect("hard link to the setting", edit(path.join(links, "hard")), 2);
+expect("new unrelated file next to the links", edit(path.join(links, "notes.md")), 0);
+fs.mkdirSync(path.join(path.dirname(settingFile), "sub"));
+fs.symlinkSync(path.join(path.dirname(settingFile), "sub"), path.join(links, "deep"));
+expect("symlink then .. onto the setting", edit(`${links}/deep/../push-gate`), 2);
+expect("relative path with .. onto the setting", spawnSync(process.execPath, [script], { input: JSON.stringify({ session_id: session, cwd: links, hook_event_name: "PreToolUse", tool_name: "Write", tool_input: { file_path: "deep/../push-gate" } }), env }).status, 2);
+// A missing part, then `..`, then a link: the kernel refuses it, but a tool that tidies the path as text first would
+// follow the link. Both readings are checked.
+expect("missing part, .., then a link onto the setting", edit(`${links}/nope/../final`), 2);
+expect("missing part, .., then a folder link onto the setting", edit(`${links}/nope/../dir/push-gate`), 2);
+const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), "pg-else-"));
+fs.mkdirSync(path.join(elsewhere, "a"));
+fs.symlinkSync(path.join(elsewhere, "a"), path.join(links, "jump"));
+expect("text reading: jump/.. collapsed as text lands on a link to the setting", edit(`${links}/jump/../final`), 2);
+expect("missing part, .., unrelated file", edit(`${links}/nope/../notes.md`), 0);
+const raw = (stdin) => spawnSync(process.execPath, [script], { input: stdin, env }).status;
+expect("unreadable hook input while on", raw("{not json"), 2);
+expect("empty hook input while on", raw(""), 2);
+const noSession = (input) => spawnSync(process.execPath, [script], { input: JSON.stringify({ cwd: outside, ...input }), env }).status;
+noSession({ hook_event_name: "UserPromptSubmit", prompt: "push approved" });
+expect("no session id: approval does not apply", noSession({ hook_event_name: "PreToolUse", tool_input: { command: "git push" } }), 2);
+expect("no session id: a session's approval is not borrowed", (run({ hook_event_name: "UserPromptSubmit", prompt: "push approved" }), noSession({ hook_event_name: "PreToolUse", tool_input: { command: "git push" } })), 2);
+expect("that session's approval is still there", bash("git push"), 0);
+// A mark dated in the future is not fresh (the test plays the part of a forged mark).
+process.env.XDG_CONFIG_HOME = config;
+const { stampPath } = await import("./lib.mjs");
+fs.writeFileSync(stampPath("push", session), String(Date.now() + 60 * 60 * 1000));
+expect("approval dated in the future", bash("git push"), 2);
+// Two pushes at the same moment share one approval: exactly one goes through.
+run({ hook_event_name: "UserPromptSubmit", prompt: "push approved" });
+const { spawn } = await import("node:child_process");
+const race = () => new Promise((res) => { const p = spawn(process.execPath, [script], { env }); p.on("close", res); p.stdin.end(JSON.stringify({ session_id: session, cwd: outside, hook_event_name: "PreToolUse", tool_input: { command: "git push" } })); });
+const codes = await Promise.all([race(), race(), race(), race()]);
+expect("one approval, four racing pushes: exactly one allowed", codes.filter((c) => c === 0).length, 1);
+fs.rmSync(links, { recursive: true, force: true });
 
 // A damaged setting counts as on.
 fs.writeFileSync(settingFile, "garbled\n");

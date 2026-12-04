@@ -18,6 +18,7 @@
 //   instead), or generating before the owner approved the cost.
 import fs from "node:fs";
 import path from "node:path";
+import { isLocalUrl } from "../../../scripts/net.mjs";
 
 const a = process.argv.slice(2);
 const flag = (k) => a.includes(`--${k}`);
@@ -29,6 +30,11 @@ const model = opt("model", process.env.SITE_FACTORY_IMAGE_MODEL || "gpt-image-2.
 const refs = all("ref"), background = opt("background");
 const ext = path.extname(out).slice(1).toLowerCase(), format = { webp: "webp", png: "png", jpg: "jpeg", jpeg: "jpeg" }[ext];
 const fail = (msg, code = 2) => { console.error(`generate-image: ${msg}`); process.exit(code); };
+// The key travels in a header: never over plain http, except to a local test server.
+if (process.env.OPENAI_BASE_URL) {
+  let u = null; try { u = new URL(process.env.OPENAI_BASE_URL); } catch {}
+  if (!u || !(u.protocol === "https:" || (u.protocol === "http:" && isLocalUrl(u.href)))) fail("OPENAI_BASE_URL must be https (plain http only for a local test server)");
+}
 // --check: is the key set, does it work, and can this account use the model? One free request, nothing generated.
 if (flag("check")) {
   const k = process.env.OPENAI_API_KEY;
@@ -74,5 +80,7 @@ if (!res.ok || !json?.data?.[0]?.b64_json) {
 }
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 const bytes = Buffer.from(json.data[0].b64_json, "base64");
+// A link at the output path would send the image somewhere else: refuse it rather than follow it.
+try { if (fs.lstatSync(out).isSymbolicLink()) fail(`${out} is a symbolic link; write to a plain path`); } catch (e) { if (e.code !== "ENOENT") throw e; }
 fs.writeFileSync(out, bytes);
 console.log(JSON.stringify({ file: out, bytes: bytes.length, model, size, quality, refs: refs.length, usage: json.usage || null }));

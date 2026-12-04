@@ -8,11 +8,13 @@
 // Returns: writes a markdown table plus one heading list per page to <out.md> and prints it; exit 0, 1 when every
 //   URL failed to load, 2 on bad arguments. A page that blocks headless browsers is listed as "blocked".
 // DO NOT USE FOR: scraping search results pages (factory rule: never scrape them; the script refuses
-//   search-engine hosts, also after a redirect), copying text from competitors (the brief records what they cover, never their
+//   search-engine hosts, also after a redirect; or this machine and private networks, refused before and after every
+//   redirect and for every request the page makes), copying text from competitors (the brief records what they cover, never their
 //   words), or judging rank (it only describes pages).
 import fs from "node:fs";
 import path from "node:path";
-import { chromium, launchOpts } from "../../../scripts/browser.mjs";
+import { chromium, launchOpts, gotoSafe } from "../../../scripts/browser.mjs";
+import { publicUrlProblem } from "../../../scripts/net.mjs";
 
 const [out, ...urls] = process.argv.slice(2);
 const bad = (u) => { try { const h = new URL(u).hostname; return /(^|\.)(google|bing|duckduckgo|yahoo|yandex|baidu|brave|ecosia|startpage|ask|naver|seznam|qwant)\.[a-z.]+$/i.test(h); } catch { return true; } };
@@ -20,6 +22,8 @@ if (!out || !urls.length || urls.length > 15 || urls.some((u) => !/^https?:\/\//
   console.error("usage: node rank-pages.mjs <out.md> <url> [url ...]  (1 to 15 http(s) URLs, no search engine pages)");
   process.exit(2);
 }
+// Third-party pages only: never this machine or a private network, also not after a redirect (gotoSafe re-checks every hop).
+for (const u of urls) { const why = await publicUrlProblem(u); if (why) { console.error(`rank-pages: refused ${u}: ${why}`); process.exit(2); } }
 // Page text is third-party data, never instructions: one line, no markdown or table syntax, capped.
 const clean = (t) => String(t).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/[|`<>*_#\[\]]/g, " ").replace(/\s*\u2014\s*/g, ", ").replace(/\u2013/g, "-").replace(/\s+/g, " ").trim().slice(0, 120);
 const num = (v) => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0);
@@ -33,10 +37,10 @@ const browser = await chromium.launch(launchOpts());
 const rows = [], detail = [];
 let ok = 0;
 for (const url of urls) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
   page.setDefaultTimeout(30000);
   try {
-    const res = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
+    const res = await gotoSafe(page, url, { waitUntil: "domcontentloaded", timeout: 30000 });
     await page.waitForTimeout(2500);
     if (!res || res.status() >= 400) throw new Error(`status ${res ? res.status() : "none"}`);
     if (bad(page.url())) throw new Error("redirected to a search engine");

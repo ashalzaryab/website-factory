@@ -63,6 +63,8 @@ r = run(A, withList([{ id: "site-factory@site-factory", version: "1.0.0", enable
 check("A, disabled entry: 2 INFO loaded from a folder", /\| INFO +\| loaded from a folder/.test(row(r.out, "2.")));
 r = run(A, withList([]));
 check("A, empty list: 2 INFO loaded from a folder", /\| INFO +\| loaded from a folder/.test(row(r.out, "2.")));
+r = run(A, { ...withList([]), STUB_PLUGIN_LIST: "claude: not logged in" });
+check("A, list call fails: 2 WARN, not loaded from a folder", /\| WARN +\| could not list installed plugins/.test(row(r.out, "2.")));
 
 // C: factory/ that is not a git repo.
 const C = tmp("sf-sc-c-"); fs.mkdirSync(path.join(C, "factory")); fs.writeFileSync(path.join(C, "factory", "LEDGER.md"), "# L\n");
