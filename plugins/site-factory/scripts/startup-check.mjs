@@ -22,6 +22,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const rows = [];
 const add = (check, status, note, fix = "") => rows.push({ check, status, note, fix });
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30000, ...opts }).trim();
+// On Windows an npm-installed claude is claude.cmd, which Node refuses to launch without a shell (its 2024 .cmd/.bat
+// security fix). The arguments are fixed words, so they go as one command string (no args array, nothing to escape).
+const runShim = (cmd, args) => process.platform === "win32" ? run([cmd, ...args].join(" "), [], { shell: true }) : run(cmd, args);
 const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
 
 // 1. Where the session is.
@@ -54,7 +57,7 @@ else if (factory) {
   let declared = ""; try { declared = JSON.parse(fs.readFileSync(path.join(factory, "plugins", "site-factory", ".claude-plugin", "plugin.json"), "utf8")).version || ""; } catch {}
   const want = declared || head;
   let entry = null, listErr = "";
-  try { entry = JSON.parse(run("claude", ["plugin", "list", "--json"])).find((p) => /^site-factory@/.test(p.id) && p.enabled !== false) || null; } catch (e) { listErr = String(e.message || e).split("\n")[0]; }
+  try { entry = JSON.parse(runShim("claude", ["plugin", "list", "--json"])).find((p) => /^site-factory@/.test(p.id) && p.enabled !== false) || null; } catch (e) { listErr = String(e.message || e).split("\n")[0]; }
   // A failed list call is not "loaded from a folder": say the check could not run.
   if (listErr) add("2. Plugin is current", "WARN", `could not list installed plugins (${listErr}); version check not run`, "run `claude plugin list` in a terminal to see why");
   else if (!entry) add("2. Plugin is current", "INFO", "site-factory is not installed: loaded from a folder (claude --plugin-dir); version check skipped");
@@ -69,7 +72,7 @@ else if (factory) {
   // No clone to compare with: the running plugin's own name says which installed entry is this one.
   let name = "site-factory"; try { name = JSON.parse(fs.readFileSync(path.join(here, "..", ".claude-plugin", "plugin.json"), "utf8")).name || name; } catch {}
   let entry = null, listErr = "";
-  try { entry = JSON.parse(run("claude", ["plugin", "list", "--json"])).find((p) => String(p.id).startsWith(`${name}@`) && p.enabled !== false) || null; } catch (e) { listErr = String(e.message || e).split("\n")[0]; }
+  try { entry = JSON.parse(runShim("claude", ["plugin", "list", "--json"])).find((p) => String(p.id).startsWith(`${name}@`) && p.enabled !== false) || null; } catch (e) { listErr = String(e.message || e).split("\n")[0]; }
   if (listErr) add("2. Plugin is current", "WARN", `could not list installed plugins (${listErr}); version check not run`, "run `claude plugin list` in a terminal to see why");
   else if (entry) add("2. Plugin is current", "PASS", `${entry.id} ${entry.version}`);
   else add("2. Plugin is current", "INFO", "loaded from a folder; version check skipped");

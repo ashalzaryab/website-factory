@@ -18,11 +18,14 @@ import { fileURLToPath } from "node:url";
 import { trustWorkspace, workspacesFile, findWorkspaceUnchecked } from "./lib.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+// On Windows npm is npm.cmd, which Node refuses to launch without a shell (its 2024 .cmd/.bat security fix). The
+// arguments here are fixed words, so they go as one command string to the shell (no args array, so nothing to escape).
+const shim = (cmd, args) => { if (process.platform !== "win32") return [cmd, args, {}]; if (!args.every((a) => /^[\w@.:=\/-]+$/.test(a))) throw new Error(`refusing to pass ${args.join(" ")} through a shell`); return [[cmd, ...args].join(" "), [], { shell: true }]; };
 const fail = (msg) => { console.error(msg); process.exit(1); };
 const step = (label, cmd, args, opts = {}) => {
   console.log(`\n== ${label}`);
   const r = spawnSync(cmd, args, { stdio: "inherit", ...opts });
+  if (r.error) console.error(`${cmd}: ${r.error.message}`);
   if (r.status !== 0) fail(`FAILED: ${label}`);
 };
 const real = (p) => { try { return fs.realpathSync.native(p); } catch { return path.resolve(p); } };
@@ -68,7 +71,7 @@ if (major < 22 || (major === 22 && minor < 19)) fail(`Node 22.19 or newer is nee
 const tools = path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"), "site-factory", "tools");
 fs.mkdirSync(tools, { recursive: true });
 for (const f of ["package.json", "package-lock.json"]) fs.copyFileSync(path.join(root, "tools", f), path.join(tools, f));
-step(`Install pinned tools into ${tools}`, npm, ["ci", "--no-audit", "--no-fund", "--ignore-scripts"], { cwd: tools });
+{ const [c, a, o] = shim("npm", ["ci", "--no-audit", "--no-fund", "--ignore-scripts"]); step(`Install pinned tools into ${tools}`, c, a, { cwd: tools, ...o }); }
 step("Download the headless browser", process.execPath, [path.join(tools, "node_modules", "playwright-core", "cli.js"), "install", "--only-shell", "chromium"]);
 // browser.mjs exits on import when it finds no tools, so point it at the new ones just for the import; the launch
 // check below runs with PW_CORE removed from its env, so it proves the written record.

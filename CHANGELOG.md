@@ -4,6 +4,12 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.1.1]
+### Fixed
+- Windows: setup failed at its first install step, and the startup check could not list installed plugins, because current Node refuses to launch `npm.cmd` and `claude.cmd` directly. Both now go through the Windows shell.
+- Windows: the hooks start `node` directly instead of through a shell, so they no longer depend on Git Bash and no longer warn when it is missing.
+- The network self-tests no longer need DNS, so they pass on machines where it is restricted.
+
 ## [1.1.0]
 ### Security
 - Browser scripts run every page behind a network fence: no request, redirect, frame or WebSocket may reach a private, local or cloud metadata address, and public addresses are checked again at connection time. Your own preview loads normally; your local network stays out of reach.
