@@ -13,11 +13,12 @@ const pages = {
   "/hthreads": page("repeating-linear-gradient(to bottom,#c33 0 3px,#36c 3px 6px)"),
   "/vthreads": page("repeating-linear-gradient(to right,#c33 0 3px,#36c 3px 6px)"),
   "/flat": page("#c33"),
+  "/bounce": `<!doctype html><body style="margin:0"><button style="transition:transform 300ms cubic-bezier(0.34,1.4,0.5,1)">Go</button></body>`,
 };
 const srv = http.createServer((q, r) => { r.setHeader("content-type", "text/html"); r.end(pages[q.url] || "nf"); });
 await new Promise((r) => srv.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${srv.address().port}`;
-const go = (u) => new Promise((res) => { const p = spawn(process.execPath, [script, base + u]); let o = ""; p.stdout.on("data", (d) => (o += d)); p.stderr.on("data", (d) => (o += d)); p.on("close", () => res(o)); });
+const go = (u, ...flags) => new Promise((res) => { const p = spawn(process.execPath, [script, base + u, ...flags]); let o = ""; p.stdout.on("data", (d) => (o += d)); p.stderr.on("data", (d) => (o += d)); p.on("close", () => res(o)); });
 const cases = [["/hthreads", "below"], ["/vthreads", "below"], ["/flat", "above"]];
 let failed = 0;
 for (const [u, want] of cases) {
@@ -26,6 +27,10 @@ for (const [u, want] of cases) {
   if (ok) console.log(`ok ${u}: flat fill ${m[1]} ${want} ${m[2]}`);
   else { failed++; console.log(`FAIL ${u}: want flat fill ${want} the threshold\n${o}`); }
 }
+// Overshoot fails by default and is only reported for a playful or children's site (--playful).
+{ const strict = await go("/bounce"), play = await go("/bounce", "--playful");
+  if (/FAIL overshoot/.test(strict) && !/FAIL overshoot/.test(play) && /note overshoot/.test(play)) console.log("ok /bounce: overshoot fails, reported only with --playful");
+  else { failed++; console.log(`FAIL /bounce overshoot handling\n${strict}\n---\n${play}`); } }
 srv.close();
-console.log(failed ? `${failed} failed` : `all ${cases.length} passed`);
+console.log(failed ? `${failed} failed` : `all ${cases.length + 1} passed`);
 process.exit(failed ? 1 : 0);

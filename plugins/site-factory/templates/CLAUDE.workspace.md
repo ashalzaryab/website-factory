@@ -20,6 +20,7 @@ The point is the best site, not more sites: at every step, offer 2 to 3 ideas th
 If the plugin's skills are not available in a session, stop and tell the owner. Do not build from memory.
 
 ## Rules for every session
+- The plugin's reference files are the plugin's rules, not the owner's decisions. Never say the owner decided, ruled out or asked for something unless it is written in the site's BRIEF.md, `factory/approved-sites.md` or `factory/LESSONS.md`.
 - Read the site's CLAUDE.md, BRIEF.md, STORY.md and DNA.md before any change, and run `git log --oneline` in the site.
 - Every site is custom. Colours, hero, signature piece, motion and atmosphere come from that site's DNA.md and must differ from every entry in `factory/LEDGER.md`. Fonts follow the category rules in site-brief references/typography.md; a family may repeat across sites, the same pairing at the same setting may not.
 - No site code before the brief. A hook blocks it. Sites that predate the factory carry a `.factory-legacy` file.

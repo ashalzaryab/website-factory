@@ -43,7 +43,7 @@ Ask the owner these in ONE message, then wait. Skip any already answered. Do not
 7. Any sites you like, for this project or in general, and why. If none come to mind, say so: the factory will search from your other answers.
 7b. Does the business have a current or old website? If yes, its address. Everything useful on it (services, prices, hours, team, real reviews, photos, FAQs, policies, the pages people find it by) is pulled into the new site, so nothing real is lost.
 8. Theme (dark, light or both), domain and deadline if known.
-9. How should the site feel to a visitor? Three to five words (for example calm, exact, warm, bold), and anything it must never feel like.
+9. How should the site feel to a visitor? Three to five words (for example calm, exact, warm, bold), and anything it must never feel like. Who is it for (adults, families or children), and should it look professional, warm or playful? This answer alone decides how playful the drawings, faces and motion may be (build-site premium.md); never assume it.
 
 **What the site has to do** (same message). Ask in the client's everyday words; never ask "do you want a CRM", "an admin" or "a CMS". admin-gate reads these answers as Q1 to Q8 to decide the site's shape and tier.
 - Q1. Is this for one campaign or offer, or for the whole business?

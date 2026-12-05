@@ -34,7 +34,7 @@ Read only the reference the task needs. For a full build read 03, 05, 06, 07, 08
 | Taste rules (hard) | [references/08-taste.md](references/08-taste.md) |
 | Scroll films (photoreal or rendered) and grabbable 3D, reverse-engineered from measured sites: production line, scrub encoding, the scroll-film component, 3D packaging in code | [references/scroll-film-and-3d.md](references/scroll-film-and-3d.md) |
 | Mascot, scripted FAQ bot, model-backed chatbot (build step "Conversational features") | [references/chat-and-mascot.md](references/chat-and-mascot.md) |
-| Premium craft: tone, paths, adult characters, calm motion, the professional film (hard) | [references/premium.md](references/premium.md) |
+| Premium craft: tone, paths, characters and motion matched to the audience (intake question 9), the film (hard) | [references/premium.md](references/premium.md) |
 | Light-mode audit | [references/09-theming-light-audit.md](references/09-theming-light-audit.md) |
 | Mobile tailoring | [references/11-mobile.md](references/11-mobile.md) |
 | Something broke: check the reference for its area | setup, build and hydration errors: [references/03-setup.md](references/03-setup.md); registry installs: [references/04-sourcing-and-security.md](references/04-sourcing-and-security.md); a vendored component: [references/05-catalog.md](references/05-catalog.md) "Known problems"; motion and reduced motion: [references/motion.md](references/motion.md); layout, sticky and phones: [references/11-mobile.md](references/11-mobile.md); measuring and screenshots: verify-site references/10-verification.md |

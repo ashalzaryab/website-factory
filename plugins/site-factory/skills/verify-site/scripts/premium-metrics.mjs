@@ -6,7 +6,8 @@
 //   and their periods, and any overshooting cubic-bezier on transitions and animations.
 // When: verify-site gate 3, on every drawn site. Thresholds are working starting values, not research targets:
 //   recalibrate on your own approved site.
-// Inputs: node premium-metrics.mjs <url> [width=1440] [strict ids, comma separated]
+// Inputs: node premium-metrics.mjs <url> [width=1440] [strict ids, comma separated] [--playful]
+//   --playful: BRIEF.md "Audience and playfulness" says playful or for children; overshoot is then reported, not failed.
 //   env PW_CORE, CHROME as in illustrations-alive.mjs. Strict sections are held to the rules; the others
 //   are measured and reported only. Default strict: the first drawn section (the hero). Pass the hero and
 //   the signature section named in DNA.md, for example: top,signature
@@ -18,13 +19,14 @@
 //   lightness steps >= 5, flat fill <= 0.45, primitives <= 40% and >= 7.5 commands per path for drawings
 //   with 6 or more shapes. Whole page: no endless loop in view at rest outside [data-showcase]
 //   (motion settles within 5 s, build-site motion.md "Reduced motion and the 5 second rule");
-//   no overshoot (a cubic-bezier y outside 0..1) anywhere.
+//   no overshoot (a cubic-bezier y outside 0..1) anywhere, unless --playful.
 // DO NOT USE FOR: judging taste (it cannot see whether a drawing is good), proving interaction
 //   (interact-pixels.mjs) or proving drawings move (illustrations-alive.mjs).
 import { chromium, launchOpts, gotoSafe } from "../../../scripts/browser.mjs";
 
-const [url, widthArg, strictArg] = process.argv.slice(2);
-if (!url) { console.error("usage: node premium-metrics.mjs <url> [width=1440] [strict ids]"); process.exit(2); }
+const playful = process.argv.includes("--playful");
+const [url, widthArg, strictArg] = process.argv.slice(2).filter((a) => a !== "--playful");
+if (!url) { console.error("usage: node premium-metrics.mjs <url> [width=1440] [strict ids] [--playful]"); process.exit(2); }
 const STEPS = 5, FLAT = 0.45, PRIM = 0.4, CMDS = 7.5, LOOPS = 0, PERIOD = 4000; // LOOPS 0: no endless loop outside the showcase (build-site motion.md, the 5 second rule)
 const W = Number(widthArg ?? 1440);
 const browser = await chromium.launch(launchOpts());
@@ -113,7 +115,8 @@ for (const s of motion.screens) {
   const short = s.loops.filter((l) => l.ms < PERIOD), bad = s.loops.length > LOOPS || short.length;
   if (bad) { fails.push(`loops at y=${s.y}`); console.log(`FAIL screen y=${s.y}: ${s.loops.length} endless loops at rest (<=${LOOPS}: settle within 5 s, build-site motion.md "Reduced motion and the 5 second rule", item 3), under 4 s: ${short.map((l) => `${l.name} ${l.ms}ms`).join(", ") || "none"}`); }
 }
-if (motion.overshoot.length) { fails.push("overshoot"); console.log(`FAIL overshoot easing on: ${motion.overshoot.join(", ")}`); }
+if (motion.overshoot.length && playful) console.log(`note overshoot easing (allowed: --playful) on: ${motion.overshoot.join(", ")}`);
+else if (motion.overshoot.length) { fails.push("overshoot"); console.log(`FAIL overshoot easing on: ${motion.overshoot.join(", ")}`); }
 console.log(fails.length ? `\nFAIL: ${fails.length} premium rule(s) broken.` : "\nPASS: every premium rule measured here holds.");
 if (unmeasured.length) console.log(`not measured: ${unmeasured.map((i) => "#" + i).join(", ")} (judge their tone by eye; a strict one left unmeasured is not a pass)`);
 await browser.close();

@@ -1,6 +1,6 @@
 # Premium craft: professional without losing colour and motion
 
-The craft standard: drawn and animated sites must read as professional, never childish, and the fix is craft, not removing colour or motion.
+The craft standard: drawn and animated sites must look crafted, never cheap, and the fix is craft, not removing colour or motion. How playful a site looks is not this file's call: it follows BRIEF.md "Audience and playfulness" (new-site intake question 9). Sections 1 to 3 apply to every site. The figure, face and motion rules in sections 4 to 6 are the defaults for a professional or warm site, and each says what changes for a playful or children's site.
 
 A premium pass keeps the site's palette, its third-colour beats, its signature interaction, its motion engine and its film. It changes how things are drawn, lit and moved.
 
@@ -24,7 +24,8 @@ A premium pass keeps the site's palette, its third-colour beats, its signature i
 - Depth on every hero and arrival object: one light (contact shadow, a soft offset shadow, a highlight) and one material (grain, weave, satin, metal).
 
 ## 4. Characters
-- Adults are 6 to 7.5 heads tall. The shared `<plugin>/skills/build-site/scripts/character-rig.js` draws about 6.4 heads, with tapered path limbs, a shade tone on the torso and darker back limbs. Use it, or build a site rig the same way: one tapered closed path per limb, a core-shadow sliver along the back of each limb, and gradient skin and kit in two ramp tones.
+- **Playful or children's site** (BRIEF.md "Audience and playfulness"): rounder, shorter figures (3 to 5 heads), open smiles and blush are allowed as DNA.md sets them. The construction rules below (tapered paths, core shadows, two ramp tones, line weight) still apply.
+- Default (professional or warm site): adults are 6 to 7.5 heads tall. The shared `<plugin>/skills/build-site/scripts/character-rig.js` draws about 6.4 heads, with tapered path limbs, a shade tone on the torso and darker back limbs. Use it, or build a site rig the same way: one tapered closed path per limb, a core-shadow sliver along the back of each limb, and gradient skin and kit in two ramp tones.
 - Faces are neutral by default (`smile: 0`) and smile only on the payoff beat. Posture and hands carry emotion. No blush unless DNA.md asks for it.
 - No outline thicker than the scene's main line.
 - Tapered limb paths need the arc sweep flag set correctly, or every joint shows a notch. Copy the rig's `taper()`; do not rewrite it.
@@ -33,18 +34,18 @@ A premium pass keeps the site's palette, its third-colour beats, its signature i
 - One big, deliberate motion per screen (the showcase: a film, a scrubbed object, the hero figure). Mark it with `data-showcase`.
 - Other motion at rest: none loops endlessly. A settling cycle runs at most 5 s in total, moving 3% scale or 4 px or less. For example, a figure's breathing at 8% scale is too busy; at 3% it passes.
 - At most 2 elements start moving at once after a scroll step. Stagger the rest by 60 to 90 ms or tie them to scroll progress.
-- Easing: UI 150 to 300 ms on `cubic-bezier(0.2, 0, 0.38, 0.9)`; showcase and entrances 400 to 900 ms on `cubic-bezier(0.16, 1, 0.3, 1)`. **No overshoot** on buttons, text, cards or people. For example, a button on `cubic-bezier(0.34, 1.4, 0.5, 1)` moves to the UI curve, and a 2 px hover lift becomes 1 px. Springs on content: bounce 0.15 or less; a larger bounce only on something that physically snaps.
+- Easing: UI 150 to 300 ms on `cubic-bezier(0.2, 0, 0.38, 0.9)`; showcase and entrances 400 to 900 ms on `cubic-bezier(0.16, 1, 0.3, 1)`. **No overshoot** on buttons, text, cards or people. For example, a button on `cubic-bezier(0.34, 1.4, 0.5, 1)` moves to the UI curve, and a 2 px hover lift becomes 1 px. Springs on content: bounce 0.15 or less; a larger bounce only on something that physically snaps. A playful or children's site may use overshoot and springier bounce where DNA.md names them; run the section 7 check with `--playful`.
 - Nothing loops on its own past 5 s except the one video (its pause sits in its own frame), and reduced motion behaves as DNA.md defines.
 
 ## 6. The film
 - Keep the film; do not drop it to look serious.
-- Adult figures (section 4) in a real set, not on a flat colour: for example an outdoor setting, then a room with a window and a bench, then the closing scene.
+- Figures drawn as section 4 says for this site's audience, in a real set, not on a flat colour: for example an outdoor setting, then a room with a window and a bench, then the closing scene.
 - Eased camera moves: slow push-ins and pans on the showcase curve, no cuts on the beat and no bounce.
 - Subtitles, not caption cards: one short line in the site's text face, on a dark scrim, bottom centre. No white cartoon boxes at the top.
 - Characters must read on a phone. Frame the people at about a third of the frame height or more in the beat that matters; smaller figures are lost on a phone screen.
 
 ## 7. Check (verify-site gate 3)
-Run `<plugin>/skills/verify-site/scripts/premium-metrics.mjs <url> 1440 <hero id>,<signature id>` and paste the output; exit 0 required. It holds the strict sections to these starting thresholds; recalibrate them on your first approved site (retro section 3).
+Run `<plugin>/skills/verify-site/scripts/premium-metrics.mjs <url> 1440 <hero id>,<signature id>` (add `--playful` when BRIEF.md "Audience and playfulness" says playful or children) and paste the output; exit 0 required. It holds the strict sections to these starting thresholds; recalibrate them on your first approved site (retro section 3).
 
 | Measure | Strict sections | Example values (hero / signature) |
 |---|---|---|
@@ -53,6 +54,6 @@ Run `<plugin>/skills/verify-site/scripts/premium-metrics.mjs <url> 1440 <hero id
 | Primitive shapes per drawing | 40% or less | 5% / 6% |
 | Commands per path | 7.5 or more | 8.2 / 7.9 |
 | Endless loops at rest per screen (whole page, outside the showcase) | 0: everything settles within 5 s (motion.md "Reduced motion and the 5 second rule", item 3) | 4, all slow |
-| Overshoot easing (whole page) | none | none |
+| Overshoot easing (whole page) | none (reported only with `--playful`) | none |
 
 Other sections are printed as `note` lines and do not fail. The numbers prove craft, not taste: also put the rebuilt sections beside the approved site for the category (site-brief references/approved-sites.md, "Where to look") when one exists, and ask whether they sit at the same level.

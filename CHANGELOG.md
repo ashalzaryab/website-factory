@@ -4,6 +4,11 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.1.2]
+### Changed
+- How playful a site looks is now the user's choice, not a built-in rule. Intake question 9 asks who the site is for (adults, families or children) and whether it should look professional, warm or playful. A playful or children's site may use rounder figures, smiles and bouncier motion; the craft rules (shading, grain, clean drawing) still apply to every site. The premium check takes `--playful` for such sites.
+- Claude no longer presents the plugin's built-in rules as the user's own decisions. Only what is written in the site's brief, approved sites or lessons counts as the user's decision.
+
 ## [1.1.1]
 ### Fixed
 - Windows: setup failed at its first install step, and the startup check could not list installed plugins, because current Node refuses to launch `npm.cmd` and `claude.cmd` directly. Both now go through the Windows shell.
