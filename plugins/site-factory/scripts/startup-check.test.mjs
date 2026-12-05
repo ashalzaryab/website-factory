@@ -53,7 +53,7 @@ check("no workspace: 1 FAIL with the factory/ fix", /\| FAIL +\| no workspace ab
 
 // The installed-plugin branch (no clone), with a stub `claude` first on PATH printing a chosen plugin list.
 const bin = tmp("sf-sc-bin-");
-fs.writeFileSync(path.join(bin, "claude"), "#!/bin/sh\nprintf '%s' \"$STUB_PLUGIN_LIST\"\n");
+fs.writeFileSync(path.join(bin, "claude"), "#!/bin/sh\nif [ \"$1\" = --version ]; then printf '%s' \"${STUB_VERSION:-2.1.333 (Claude Code)}\"; exit; fi\nprintf '%s' \"$STUB_PLUGIN_LIST\"\n");
 fs.chmodSync(path.join(bin, "claude"), 0o755);
 const { SITE_FACTORY_SKIP_PLUGIN_LIST, ...listing } = base;
 const withList = (list) => ({ ...listing, PATH: `${bin}${path.delimiter}${base.PATH}`, STUB_PLUGIN_LIST: JSON.stringify(list) });
@@ -63,6 +63,13 @@ r = run(A, withList([{ id: "site-factory@site-factory", version: "1.0.0", enable
 check("A, disabled entry: 2 INFO loaded from a folder", /\| INFO +\| loaded from a folder/.test(row(r.out, "2.")));
 r = run(A, withList([]));
 check("A, empty list: 2 INFO loaded from a folder", /\| INFO +\| loaded from a folder/.test(row(r.out, "2.")));
+check("A, current Claude Code: 2c PASS", /\| PASS +\| 2\.1\.333/.test(row(r.out, "2c.")));
+r = run(A, { ...withList([]), STUB_VERSION: "2.1.138 (Claude Code)" });
+check("A, Claude Code older than 2.1.139: 2c FAIL and exit 1", /\| FAIL +\| found 2\.1\.138/.test(row(r.out, "2c.")) && r.status === 1);
+r = run(A, { ...withList([]), STUB_VERSION: "10.0.0 (Claude Code)" });
+check("A, a later major version: 2c PASS", /\| PASS +\| 10\.0\.0/.test(row(r.out, "2c.")));
+r = run(A, { ...withList([]), STUB_VERSION: "garbled" });
+check("A, unreadable version: 2c WARN", /\| WARN +\| could not read the Claude Code version/.test(row(r.out, "2c.")));
 r = run(A, { ...withList([]), STUB_PLUGIN_LIST: "claude: not logged in" });
 check("A, list call fails: 2 WARN, not loaded from a folder", /\| WARN +\| could not list installed plugins/.test(row(r.out, "2.")));
 

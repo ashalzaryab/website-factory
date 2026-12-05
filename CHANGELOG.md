@@ -10,6 +10,9 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 - Windows: the hooks start `node` directly instead of through a shell, so they no longer depend on Git Bash and no longer warn when it is missing.
 - The network self-tests no longer need DNS, so they pass on machines where it is restricted.
 
+### Changed
+- Claude Code 2.1.139 or newer is required (the hooks start node directly, which older versions do not support). The startup check stops with the fix when it finds an older version.
+
 ## [1.1.0]
 ### Security
 - Browser scripts run every page behind a network fence: no request, redirect, frame or WebSocket may reach a private, local or cloud metadata address, and public addresses are checked again at connection time. Your own preview loads normally; your local network stays out of reach.

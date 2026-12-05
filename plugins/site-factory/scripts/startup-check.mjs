@@ -24,7 +24,8 @@ const add = (check, status, note, fix = "") => rows.push({ check, status, note, 
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30000, ...opts }).trim();
 // On Windows an npm-installed claude is claude.cmd, which Node refuses to launch without a shell (its 2024 .cmd/.bat
 // security fix). The arguments are fixed words, so they go as one command string (no args array, nothing to escape).
-const runShim = (cmd, args) => process.platform === "win32" ? run([cmd, ...args].join(" "), [], { shell: true }) : run(cmd, args);
+// NoDefaultCurrentDirectoryInExePath stops cmd.exe from running a claude.cmd planted in the current folder.
+const runShim = (cmd, args) => process.platform === "win32" ? run([cmd, ...args].join(" "), [], { shell: true, env: { ...process.env, NoDefaultCurrentDirectoryInExePath: "1" } }) : run(cmd, args);
 const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
 
 // 1. Where the session is.
@@ -76,6 +77,17 @@ else if (factory) {
   if (listErr) add("2. Plugin is current", "WARN", `could not list installed plugins (${listErr}); version check not run`, "run `claude plugin list` in a terminal to see why");
   else if (entry) add("2. Plugin is current", "PASS", `${entry.id} ${entry.version}`);
   else add("2. Plugin is current", "INFO", "loaded from a folder; version check skipped");
+}
+
+// 2c. Claude Code is new enough for the hooks: they use exec form (args), added in 2.1.139. An older Claude Code would
+// run each hook as a bare `node` with no script, so every guard would silently do nothing.
+if (ws && process.env.SITE_FACTORY_SKIP_PLUGIN_LIST !== "1") {
+  const min = [2, 1, 139];
+  let v = null; try { v = (runShim("claude", ["--version"]).match(/^(\d+)\.(\d+)\.(\d+)/) || []).slice(1).map(Number); } catch {}
+  const older = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  if (!v || v.length !== 3) add("2c. Claude Code version", "WARN", "could not read the Claude Code version", `run \`claude --version\`; the plugin's hooks need ${min.join(".")} or newer`);
+  else if (older(v, min) < 0) add("2c. Claude Code version", "FAIL", `found ${v.join(".")}; the plugin's hooks need ${min.join(".")} or newer and do nothing on older versions`, "update Claude Code (claude update), then restart it");
+  else add("2c. Claude Code version", "PASS", v.join("."));
 }
 
 // 2b. Browser tools.

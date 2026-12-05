@@ -20,7 +20,8 @@ import { trustWorkspace, workspacesFile, findWorkspaceUnchecked } from "./lib.mj
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // On Windows npm is npm.cmd, which Node refuses to launch without a shell (its 2024 .cmd/.bat security fix). The
 // arguments here are fixed words, so they go as one command string to the shell (no args array, so nothing to escape).
-const shim = (cmd, args) => { if (process.platform !== "win32") return [cmd, args, {}]; if (!args.every((a) => /^[\w@.:=\/-]+$/.test(a))) throw new Error(`refusing to pass ${args.join(" ")} through a shell`); return [[cmd, ...args].join(" "), [], { shell: true }]; };
+// NoDefaultCurrentDirectoryInExePath stops cmd.exe from running an npm.cmd planted in the current folder.
+const shim = (cmd, args) => { if (process.platform !== "win32") return [cmd, args, {}]; if (!args.every((a) => /^[\w@.:=\/-]+$/.test(a))) throw new Error(`refusing to pass ${args.join(" ")} through a shell`); return [[cmd, ...args].join(" "), [], { shell: true, env: { ...process.env, NoDefaultCurrentDirectoryInExePath: "1" } }]; };
 const fail = (msg) => { console.error(msg); process.exit(1); };
 const step = (label, cmd, args, opts = {}) => {
   console.log(`\n== ${label}`);

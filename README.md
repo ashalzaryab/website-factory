@@ -86,7 +86,7 @@ The plugin's own scripts are covered by over 500 automated checks in 24 test sui
 - ✅ **A retro** that folds each build's lessons back into the factory
 
 ## Requirements
-- Claude Code, Node 22.19 or newer, git.
+- Claude Code 2.1.139 or newer, Node 22.19 or newer, git.
 - macOS or Linux. Power and sleep checks use macOS commands where present; everything else is cross-platform.
 - ffmpeg and ffprobe on PATH for video rendering and scroll films (`setup.mjs` reports them).
 - For the security step: `trufflehog` and the GitHub CLI (`gh`) on PATH.
