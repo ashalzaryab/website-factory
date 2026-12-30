@@ -68,3 +68,20 @@ Raw material for the five layers. These are patterns to adapt to the subject, no
 - Change the image policy: photo-led versus diagram-led versus type-led.
 - Change the corner, border and shadow language.
 - Change which layer carries the weight: signature piece, scroll or atmosphere.
+
+## 8. Interactive section menu (every section gets one move; richness-layers.md "No static section")
+Offer the owner 2 to 3 of these per section, chosen from the concept, never the same move in two sections in a row. Each move must change what the visitor sees, in proportion to what it claims (interact-pixels.mjs).
+- Before and after: a drag handle wipes between the problem and the result (a room, a smile, a garden, a spreadsheet).
+- Configurator: the visitor picks options (size, colour, plan, material) and the product or price redraws live.
+- Scroll story: a pinned scene advances one step per scroll stop, with keyboard and tap equivalents.
+- Explorable diagram: tap a part of the drawing or map to open what it does; the rest dims.
+- Timeline scrubber: drag through the history, the process or a day; the scene and the text change together.
+- Quiz or finder: two or three taps lead to the right service, class or product, with the reason shown.
+- Live estimator: sliders for the honest inputs, a number and a chart that answer at once, assumptions labelled.
+- Hover or tap reveal grid: each card turns, expands or plays a short clip; one open at a time.
+- Draggable carousel or stacked cards: the visitor flicks through work, reviews or menu items with momentum.
+- Comparison toggle: switch between two plans, seasons, sizes or methods and watch the same layout morph.
+- Kinetic type: the headline assembles, splits or reacts to the pointer, settling within 5 s.
+- Counters and charts that build on entry and answer to the visitor's choice of range or category.
+- Map with real places: service area, stockists or studios, filterable, every pin a real address.
+- Footer with life: a small playable moment from the concept (stamp, signature, a last drawing that follows the pointer), plus the real contact actions.

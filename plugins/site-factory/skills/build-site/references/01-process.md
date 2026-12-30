@@ -2,7 +2,7 @@
 
 Working habits for every build. They matter more than any component.
 
-**Fresh components first, the catalog as fallback.** Follow SKILL.md rule 5 and fresh-components.md: at least 8 registry or catalog components, at least 4 interactive, at least half found fresh for this site. Hand-write only the glue and content-specific pieces.
+**Fresh components first, the catalog as fallback.** Follow SKILL.md rule 5 and fresh-components.md: at least 12 registry or catalog components, at least 6 interactive, at least half found fresh for this site. Hand-write only the glue and content-specific pieces.
 
 **Write pass/fail criteria before generating.** Before each task, write 3-6 concrete checks (compiles clean, renders in both themes, measures equal heights, no invented data, nothing unrelated touched). Generate the simplest thing that could pass, then check against an EXTERNAL signal first: the compiler, a screenshot, a DOM measurement. Your own judgment comes second. Cap revision loops at 3 passes; if you are oscillating, change strategy instead of iterating.
 

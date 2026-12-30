@@ -2,7 +2,7 @@
 
 Read with [video-styles.md](video-styles.md), which locks four realism styles (M1 scrubbed 3D sequence, M2 lifelike 3D loop, M3 cinemagraph, M4 live shader backdrop) and the rule for varying media style between sites.
 
-Rule source for which kind of video goes where. All kinds render with `<plugin>/skills/build-site/scripts/render-video.mjs`.
+Rule source for which kind of video goes where. Every kind can be rendered in code with `<plugin>/skills/build-site/scripts/render-video.mjs`, used when BRIEF.md "Media route" says made in code; on a generator route the clip comes from that generator, from approved keyframes (media-generation.md).
 
 Status: in use (integrated into the skills). Feeds site-brief steps 5 and 6 (the one direction and its lock) and build-site.
 

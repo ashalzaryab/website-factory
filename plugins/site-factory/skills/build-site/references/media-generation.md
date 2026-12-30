@@ -11,9 +11,9 @@ Run these checks and write the result in DNA.md "Imagery plan" as one line ("Gen
 |---|---|---|
 | The client's own photos and footage | `client-assets/` holds them | Always first. No generation for those slots |
 | OpenAI key | `node <plugin>/skills/build-site/scripts/generate-image.mjs --check` (one free request: key set, key accepted, model available) | OpenAI (section 3), images only |
-| Higgsfield | `command -v higgsfield` finds the tool, then `higgsfield account status` shows the plan and credits (it names the account's email: do not repeat it in reports) | Higgsfield (section 4), images and video |
+| Higgsfield | Either route works. The connector: the session's tools include Higgsfield generation tools (names such as `generate_image`, `generate_video`, `estimate_video_cost`). The command-line tool: `command -v higgsfield` finds it, then `higgsfield account status` shows the plan and credits (it names the account's email: do not repeat it in reports). Higgsfield also offers a read-only connector (models, balance, past generations only): it cannot make anything, so the owner adds the full one (section 4) | Higgsfield (section 4), images and video |
 | Claude, in code | Always available: no account, no key, no cost | Made in code (section 4b): drawn scenes and rendered film, never photographs |
-| Another connector that generates | List the session's tools. A media connector whose tools only list models, balances or past generations cannot make anything (Higgsfield's connector in Claude's directory is one: use its command-line tool instead) | Other connector (section 5) |
+| Another connector that generates | List the session's tools. A media connector whose tools only list models, balances or past generations cannot make anything | Other connector (section 5) |
 | No photos and no generator | | Section 2: ask the owner |
 
 ## 2. The ask (at intake, and again at the Media plan if still open)
@@ -30,7 +30,9 @@ Ask once at intake with the photo question, and again at the Media plan if it is
 
 For a site whose plan has video, add: "OpenAI no longer offers video. A clip needs Higgsfield or another video connector, or I render the film in code (choice 4)."
 
-Record the answer in BRIEF.md "Owner decisions". Choices 1 and 5 need nothing further from this file; choice 4 is section 4b.
+Record the answer in BRIEF.md "Media route", per slot. Until it is recorded, nothing for the site is generated, drawn as a still or animated, not even a draft or a keyframe. Choices 1 and 5 need nothing further from this file; choice 4 is section 4b.
+
+**The chosen route is the only route.** Being installed, being free or being faster is never a reason to use a route the owner did not choose. When the chosen route is not usable in this session (no tool, no connector, signed out, no credits), STOP: tell the owner what is missing and the exact setup step (sections 3 to 6), and wait. Never fall back to code, stock or another generator without asking; if the owner then switches routes, update "Media route" first.
 
 ## 3. OpenAI, with the owner's key (images only)
 `node <plugin>/skills/build-site/scripts/generate-image.mjs <out.webp> --prompt "<text>" [--size 1536x1024] [--quality medium] [--ref <image> ...]`
@@ -41,8 +43,10 @@ Record the answer in BRIEF.md "Owner decisions". Choices 1 and 5 need nothing fu
 - Cost: OpenAI prices these models by tokens ($30 per million image output tokens on 2026-12-01) and publishes no per-image figure. Generate ONE image at the planned size and quality, read the `usage` the script prints, and put that measured cost times the number of slots in the Media plan.
 - No video: OpenAI shut its video API and the Sora models down on 2026-09-24.
 
-## 4. Higgsfield, through its command-line tool (images and video)
-Higgsfield's own route for Claude Code. Its connector in Claude's directory only lists models, so it is not used for generating.
+## 4. Higgsfield, through its connector or its command-line tool (images and video)
+Two routes, both Higgsfield's own; use whichever this session has (section 1).
+- **Connector:** the owner adds Higgsfield's full connector in Claude (steps on Higgsfield's MCP page, higgsfield.ai/mcp) and signs in in the browser. Its tools generate images and video and price a clip before it is made: list the tools, read each tool's own parameters, price the job with the connector's cost tool, put the total in the Media plan, then generate. Its read-only connector cannot generate: if only that one is present, ask the owner to add the full one.
+- **Command-line tool:** the rest of this section.
 - Setup the owner does, once: `npm install -g @higgsfield/cli` (or `brew install higgsfield-ai/tap/higgsfield`), then `higgsfield auth login`, which opens the browser to sign in; the browser hands the sign-in back to the tool by itself, so nothing is pasted into the chat (a pasted callback link holds a one-time code: never use or repeat it). Then pick the billing workspace: `higgsfield workspace list`, and `higgsfield workspace set <id>` (with one workspace the session may run this; with several, the owner picks). The session never runs the login and never sees a token. A paid plan is needed: credits are spent on every generation through the tool, and the Starter plan reaches only some models (Higgsfield pricing, 2026-12-02).
 - Image, with the client's photos as references: `higgsfield generate create gpt_image_2_6 --prompt "<text>" --image ./client-assets/<photo>.jpg --aspect_ratio 16:9 --resolution 2k --quality high --output_format webp --wait`. The quality default is `low`: always set it. Local files are uploaded by the tool. Higgsfield names `gpt_image_2_6` its default image model; `gpt_image_2_6_flare` is the fast one.
 - Clip from an approved keyframe (video-kinds.md): `higgsfield generate create seedance_2_5 --mode omni_reference --start-image ./<keyframe>.png --prompt "<motion>" --duration 5 --resolution 1080p --wait`. Higgsfield names `seedance_2_5` its default video model; `kling3_0_turbo` is the cheaper one.
@@ -51,7 +55,7 @@ Higgsfield's own route for Claude Code. Its connector in Claude's directory only
 - Training: Higgsfield's pricing lists "no training on your data" only on its Enterprise plan. On other plans, assume uploaded photos and results may be used to train its models. Tell the owner before a client's photos are sent as references; a client who objects gets choice 1, 4 or 5.
 
 ## 4b. Made in code by Claude (no account, no cost)
-The default route: the session draws and animates the media itself. It repeats none of the rules in these files, it only points to them.
+Used only for the slots where BRIEF.md "Media route" says "made in code". Never a fallback for a route the owner chose (section 2). It repeats none of the rules in these files, it only points to them.
 - Drawn scenes and illustrations: imagery.md sections 3.3 and 3.5 (one visual language, 2D character films), premium.md (the craft standard).
 - The film: imagery.md section 7 (frame-by-frame pipeline), `<plugin>/skills/build-site/scripts/render-video.mjs` and `<plugin>/skills/build-site/scripts/character-rig.js`, the kinds in video-kinds.md and the locked styles in video-styles.md.
 - Never photographs: in a photo-led category (imagery.md section 6) the product, place and people slots still need real photos, a generator or licensed stock, and stay owed until then.

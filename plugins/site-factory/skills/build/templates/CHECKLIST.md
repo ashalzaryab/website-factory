@@ -8,14 +8,14 @@ A row is complete only when its ideas passed `<plugin>/skills/verify-site/script
 
 | # | Step | Status | Tools used (with evidence) | Date | Commit | Notes |
 |---|---|---|---|---|---|---|
-| 1 | Intake: intake (with "What the site has to do" and "Search"), folder, first-reading tier, scaffold, BRIEF.md | todo | | | | |
+| 1 | Intake: intake (with "What the site has to do", "Search" and "Media route"), folder, first-reading tier, scaffold, BRIEF.md | todo | | | | |
 | 2 | Site type: shape and tier in BRIEF.md "Site type" (STOP: owner approves) | todo | | | | |
 | 3 | Page map: phrase research, what ranks, content briefs (search Part 1), then SEARCH.md from page-set.md (STOP: owner approves the page map and briefs) | todo | | | | |
 | 4 | Archetype and working concept (DNA.md, Concept only) | todo | | | | |
 | 5 | References from the intake answers, REFERENCES.md | todo | | | | |
 | 6 | Peer gap into the plan | todo | | | | |
 | 7 | Story and DNA: STORY.md, DNA.md completed (concept confirmed, mascot and bot designed when wanted), ledger check, search brief coverage (search Part 2) | todo | | | | |
-| 8 | Direction: menu of three directions shown as hero pictures at 1440 and 375 (STOP), one built plus one video, keyframe stills approved (STOP), direction locks | todo | | | | |
+| 8 | Direction: palette and type board of three sets shown as pictures (STOP), menu of three directions shown as hero pictures at 1440 and 375 (STOP), one built plus one video, keyframe stills approved (STOP), direction locks | todo | | | | |
 | 9 | Conversational features (mascot, FAQ bot, chatbot; "none" if not wanted; STOP for knowledge.md sign-off (PART C only); the bot type was decided at Site type) | todo | | | | |
 | 10 | Admin plan: task list and permission matrix in docs/ADMIN.md (tiers B, C, C+; "skipped: tier A" otherwise; STOP: owner approves) | todo | | | | |
 | 11 | Build section by section (admin per its route: admin-sanity.md or admin-standard.md, accounts per customer-accounts.md) (STOP: owner reviews the built page) | todo | | | | |

@@ -72,7 +72,7 @@ State table (every input in mascot.config.ts; only Idle has no trigger)
 - Every placement (nav, hero, footer, icons, share image, drawings, the video, generated images) and how the mark gets there (file, inlined paths, composite): 
 
 ## Imagery plan
-Which beats in STORY.md carry a photo, video or character video, and which stay illustrated or animated. For each photo or clip: the beat it tells, the source (client, stock with licence and URL, rendered video), and the treatment that ties it to the palette and third colour. With a media-generation connector installed, generated media is the default for photo slots and the one video (prompt in docs/prompts.md, no text or logos in any prompt, the mark composited after, cost recorded); without one, drawn and animated in code. Zero photos is fine only where the archetype does not require real imagery; food, shops, real work and real people are photo-led (site-brief Step 3 Media plan), with "real photos of <subject>" owed until the client supplies them. When photos are used, imagery.md's counts are ceilings, not quotas.
+Which beats in STORY.md carry a photo, video or character video, and which stay illustrated or animated. For each photo or clip: the beat it tells, the source (client, stock with licence and URL, rendered video), and the treatment that ties it to the palette and third colour. Each slot follows BRIEF.md "Media route" (the owner's choice at intake 5b), never what happens to be installed: generated slots and the one video log the prompt in docs/prompts.md, no text or logos in any prompt, the mark composited after, cost recorded; "made in code" slots are drawn and animated in code. A route that is not usable in this session stops for the owner (build-site media-generation.md section 2), never a silent fallback. Zero photos is fine only where the archetype does not require real imagery; food, shops, real work and real people are photo-led (site-brief Step 3 Media plan), with "real photos of <subject>" owed until the client supplies them. When photos are used, imagery.md's counts are ceilings, not quotas.
 A change after the lock (for example drawings to photographs) edits the rows of this table itself, with the date and reason in the row; a note elsewhere is not read by the checks (photo-check.mjs reads this table).
 | Beat (STORY.md section) | Photo, video, character video or illustration | Source and licence | Treatment |
 |---|---|---|---|
@@ -103,9 +103,9 @@ For every chart, diagram, picker, quiz, stepper or process section, before any c
 | 5. Working features (real function, no dead UI) | |
 
 ## Section plan
-| # | Section (from STORY.md) | Hero effect / text effect / card effect on this screen (max one each) | Catalog components | Atmosphere |
-|---|---|---|---|---|
-| 1 | | | | |
+| # | Section (from STORY.md) | Interactive move or choreographed animation (idea-bank.md section 8; none is a fail) | Hero effect / text effect / card effect on this screen (max one each) | Catalog components | Atmosphere |
+|---|---|---|---|---|---|
+| 1 | | | | | |
 
 ## Component search log (build-site fresh-components.md: at least half of the page's components are found fresh here and appear on no earlier site)
 | Component | Section job | Search that found it | Source URL | Built from scratch, or copied (licence) | Build sheet and side by side | New to LEDGER.md (yes or no) |

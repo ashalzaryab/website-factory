@@ -23,7 +23,7 @@ Three sites from the trial builds, each for a made-up business, shown as built: 
 </tr>
 <tr>
 <td><em>A kombucha brewery: a live batch jar with its daily reading, and a fermentation-day scale down the side.</em></td>
-<td><em>A pottery studio: class pictures on a shelf, and a timeline that follows your pot from clay to collection.</em></td>
+<td><em>A pottery studio: class pictures on a shelf, and a timeline that follows your pot from clay to collection.</em><br><a href="docs/examples/pottery-studio-scorecard.md">Read its scorecard</a>: the firing chart scored 5 because it works by drag, tap and arrow keys; the reviews section scored 1 and was flagged for more work.</td>
 </tr>
 </table>
 
@@ -45,7 +45,7 @@ Twenty-one steps in five stages, tracked in each site's `CHECKLIST.md`, so a ses
 | **Understand** | Intake, site type and tier, a page map from real search research | The answers, the tier, the page map |
 | **Direct** | Concept, world-class reference sites, the gap against peers, story and design DNA, a locked visual direction | One of three directions, shown as pictures |
 | **Build** | Section by section, with real components, scroll choreography, micro-interactions and one signature piece | Review the built page |
-| **Prove** | Browser checks at five screen sizes in both themes, a scorecard, enrichment, side by side with the references, security gates, copy sign-off, speed and search | Approve the words and the gaps to fill |
+| **Prove** | Browser checks at five screen sizes in both themes, a scorecard ([example](docs/examples/pottery-studio-scorecard.md)), enrichment, side by side with the references, security gates, copy sign-off, speed and search | Approve the words and the gaps to fill |
 | **Ship** | Launch on the client's own accounts, the off-site search plan, the handover pack, and a retro that teaches the factory | Launch sign-off |
 
 Five independent reviewer agents check the work with fresh eyes: design, copy and honesty, accessibility, security, and the ideas offered at each step.

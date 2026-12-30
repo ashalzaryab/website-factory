@@ -132,7 +132,7 @@ Design press agrees on the direction (collage, cut-out photos, grain and texture
 | Close / call to action | the signature colour and type, no new photo | most measured closes are type and colour only |
 
 ### 3.2 How many
-- These counts are ceilings when photos are used, not quotas: zero photos is fine (the default is drawn and animated, site-brief step 5). verify-site gate 3 checks the page against DNA.md's own Imagery plan.
+- These counts are ceilings when photos are used, not quotas: zero photos is fine (drawn and animated, when BRIEF.md "Media route" says made in code). verify-site gate 3 checks the page against DNA.md's own Imagery plan.
 - One-page service sites (the factory default): at most 4 to 10 photographs in all, about 0.5 to 1 per viewport on a 10 to 12 viewport page (measured service median 1.5 per viewport includes repeated card thumbnails; factory sites have none yet).
 - At most 2 full-bleed photo or video moments per page (measured service range 0 to 2).
 - Photos in 3 to 5 sections, never in two consecutive full-bleed sections; at least one screen between two photo-led sections is illustration or type.
@@ -246,7 +246,7 @@ Before planning any generated image, check what the session has (never print or 
 - A local image model or runtime (ollama, mflux, ComfyUI, Draw Things, diffusers, torch or mlx).
 - An image-generation skill or MCP server, and whether the owner has configured its key.
 - ffmpeg with libx264 and libvpx-vp9 (`node <plugin>/scripts/setup.mjs` reports it), sharp in the site, and the headless browser from setup.mjs.
-When a media-generation connector is installed (an MCP server that lists image, video or 3D models), it is the default for photo slots and the one video: list its models, pick per slot, write each prompt into docs/prompts.md (slot, aspect ratio, model, "no text, no lettering, no logos"), show the owner the cost at the direction menu, generate only after that STOP, then composite the brand mark (brand-mark.md) and compress. Keyframe stills first for any clip (video-kinds.md). Without a connector, imagery is made in code as below, from stock or client photos, or by a tool the owner chooses and pays for.
+When the owner chose a media-generation connector or tool in BRIEF.md "Media route" (an MCP server or command-line tool for image, video or 3D models), use it for the slots they chose; being installed is not a choice. List its models, pick per slot, write each prompt into docs/prompts.md (slot, aspect ratio, model, "no text, no lettering, no logos"), show the owner the cost at the direction menu, generate only after that STOP, then composite the brand mark (brand-mark.md) and compress. Keyframe stills first for any clip (video-kinds.md). Slots the owner gave to code, stock or client photos are made that way, as below. When the chosen connector or tool is not usable in this session, STOP and tell the owner how to set it up (media-generation.md section 2); never switch to code or stock without asking.
 
 What can be made in code:
 - 2D scenes and character films in SVG or canvas, rendered frame by frame to video and stills (section 7).

@@ -7,7 +7,7 @@ Every site gets components no earlier site used, never the same 6 to 10 on every
 - **Build** (build-site rule 5): every STORY.md section, before any section is written by hand or taken from the catalog.
 
 ## The count (checked at verify)
-- At least half of the page's components (4 of the 8 minimum) are fresh: found for this site and on no earlier site in LEDGER.md.
+- At least half of the page's components (6 of the 12 minimum) are fresh: found for this site and on no earlier site in LEDGER.md.
 - At most a quarter appear on any earlier site, and none sits on the same beat (hero, proof, process, pricing) as on an earlier site.
 - The signature piece is designed from the concept itself; at least one fresh component comes from outside the five catalog registries (Aceternity, Magic UI, Tailark, shadcn, 21st.dev).
 

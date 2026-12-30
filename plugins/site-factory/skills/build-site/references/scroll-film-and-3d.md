@@ -1,6 +1,6 @@
 # Scroll films and grabbable 3D (reverse-engineered, 2026-11-29)
 
-How three scroll-film and 3D sites were actually built, measured on the live sites (a car showcase, a drink brand, a product launch; built with an AI media service) and turned into a factory method. It sits ON TOP of video-styles.md M1 and M2: the factory's code-rendered scenes stay the default for drawn sites; this adds photoreal films from any AI video tool the owner chooses to use, and generated 3D. The media tools themselves are the owner's to pick and pay for; nothing here depends on one vendor.
+How three scroll-film and 3D sites were actually built, measured on the live sites (a car showcase, a drink brand, a product launch; built with an AI media service) and turned into a factory method. It sits ON TOP of video-styles.md M1 and M2: the factory's code-rendered scenes serve the slots BRIEF.md "Media route" gives to code; this adds photoreal films from any AI video tool the owner chooses to use, and generated 3D. The media tools themselves are the owner's to pick and pay for; nothing here depends on one vendor.
 
 ## 1. What the sites contain (measured)
 | Site | Media | Delivery |

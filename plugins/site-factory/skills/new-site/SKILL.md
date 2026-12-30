@@ -32,17 +32,20 @@ Write the result of each check into CHECKLIST.md's Intake notes once the file ex
 The workspace root is the nearest parent folder that contains `factory/` (or a `website-factory/` clone in a maintainer's workspace). Read `factory/LEDGER.md` now. It lists what every earlier site used. You will need it so this site does not repeat them.
 
 ## 2. Intake
-Ask the owner these in ONE message, then wait. Skip any already answered. Do not guess and do not build on partial answers.
+Ask in two rounds, never every question at once.
+- **Round 1, now:** only what the factory needs to design and build the site the owner will see and approve: the numbered questions 1 to 9, "What the site has to do" and "Search" below, in ONE message, then wait. Skip any already answered. Do not guess and do not build on partial answers.
+- **Round 2, after the owner has seen the built site:** the questions under "Round 2" at the end of this section, asked at the build step "Build" STOP, together with the review of the built page. Until then each of their answers is TO CONFIRM in OWNERSHIP.md or an owed fact (build-site owed-facts.md), never invented, and nothing before the Build STOP waits on them.
 1. Whose site is it: the owner's own, or a client's? If a client, the client name.
 2. What does the business do, and who is the visitor (their situation when they arrive)?
 3. What is the one action the visitor should take, and where does it go (booking link, form, phone, email)?
 4. Scope: which sections or features are must-have (calculator, booking, gallery, price list, job gallery)? Any chat, FAQ bot or mascot wanted? If a bot: who keeps its answers current, is there a monthly budget to run it, and are you willing to be responsible for what it says? (Page count, logins, editing and lead handling come from the "What the site has to do" block below, never from asking "do you want an admin or a CRM".)
    Also ask: what does the site NOT need (for example no property search, no blog, no booking system)? Record the answer in BRIEF.md; the build never adds those.
-5. Brand: logo, colours, fonts or a token block? If none exist, say so. Photos: can you send real photos of the products, the place and the people? If not, which do you prefer: your OpenAI account (images), your Higgsfield account (images and video), let me draw and animate them in code (free, but drawings, not photographs), or licensed stock stand-ins? Choices can be mixed. With either account you see the cost first (build-site media-generation.md section 2 has the full question).
+5. Brand: logo, colours, fonts or a token block? If none exist, say so.
+5b. Photos, images and video. Always ask this, even when an image or video tool is installed and even when the owner has no photos: put build-site media-generation.md section 2's question in plain words (real photos, your OpenAI account, your Higgsfield account, made by me in code, or licensed stock; mixed per slot is fine; with an account you see the cost first). Record the answer in BRIEF.md "Media route". Until it is recorded, nothing for the site is generated, drawn as a still or animated.
 6. What real proof exists right now (reviews with source links, numbers, client logos, photos of real work or people)? Anything not supplied is never invented. It becomes an owed fact (build-site owed-facts.md): hidden in production and on the owner's list until supplied. When the owner gives made-up answers for a test build, record each as an owed fact too, never as a value on the page: made-up values shown as real ones are later caught by the template check and cost a round of rework.
 7. Any sites you like, for this project or in general, and why. If none come to mind, say so: the factory will search from your other answers.
 7b. Does the business have a current or old website? If yes, its address. Everything useful on it (services, prices, hours, team, real reviews, photos, FAQs, policies, the pages people find it by) is pulled into the new site, so nothing real is lost.
-8. Theme (dark, light or both), domain and deadline if known.
+8. Theme (dark, light or both), and the deadline if there is one.
 9. How should the site feel to a visitor? Three to five words (for example calm, exact, warm, bold), and anything it must never feel like. Who is it for (adults, families or children), and should it look professional, warm or playful? This answer alone decides how playful the drawings, faces and motion may be (build-site premium.md); never assume it.
 
 **What the site has to do** (same message). Ask in the client's everyday words; never ask "do you want a CRM", "an admin" or "a CMS". admin-gate reads these answers as Q1 to Q8 to decide the site's shape and tier.
@@ -67,11 +70,15 @@ If Q5 is yes, ask these in a follow-up message before admin-gate runs (customer 
 - S2. Where are your customers: one location, a service area, national or international? List the towns that matter. For a local business the town is needed for search research (search skill Part 1): if it is not known yet, it becomes an owed fact and the research is marked "no location", never an invented town.
 - S3. Name three competitors who show up when you search those phrases.
 - S4. Is there an existing site? This is question 7b: ask it once. If yes, every old address will need a redirect to its new page.
-- S5. Is there a Google Business Profile? Who controls it (which person, which Google account)?
 - S6. Which languages should the site be in?
 - S7. Can you share search data: the old site's Google Search Console, a Google Ads account (for Keyword Planner) or Bing Webmaster Tools? You or your client export it; we never sign in to those accounts. If none, say so: the research then uses Google's own suggestions and is marked unmeasured.
 
-Client sites: add the handover skill's point 1 questions (legal business name, account owner and email, domain and registrar, a GitHub organisation the client creates and invites the owner to, existing hosting, email sending, booking and analytics) to the same message.
+**Round 2** (asked at the Build STOP, after the owner has seen the built site; one message):
+- The domain, and who holds it.
+- S5. Is there a Google Business Profile? Who controls it (which person, which Google account)?
+- Every owed fact still open: `node "${CLAUDE_PLUGIN_ROOT}/skills/verify-site/scripts/owed-facts.mjs" <site>` (real photos, reviews, prices, hours, team), now that the owner can see where each one shows.
+- Client sites: the handover skill's point 1 questions (legal business name, account owner and email, domain registrar, a GitHub organisation the client creates and invites the owner to, existing hosting, email sending, booking and analytics).
+Record the answers where round 1's go (BRIEF.md, OWNERSHIP.md), and clear each TO CONFIRM they settle.
 
 ## 2b. Old site (if the answer to 7b is yes)
 Before the brief is written, pull everything useful from the old site into `OLD-SITE.md` from [the template](../site-brief/templates/OLD-SITE.md):

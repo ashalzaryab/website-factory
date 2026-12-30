@@ -7,7 +7,8 @@ The standard every site starts from: type from typography.md, a third colour wit
 
 ## 0. Floor, counted at verify
 - An animated hero (build-site rule 12).
-- At least 8 registry or catalog components on the page, at least 4 interactive (build-site rule 5).
+- At least 12 registry or catalog components on the page, at least 6 interactive (build-site rule 5).
+- No static section. Every section, footer included, carries at least one thing the visitor can do (drag, tap, hover with visible state, type, choose) or one choreographed animation of 2 or more stages tied to scroll or input; a section that is only text and a picture fading in fails. Pick each section's move from the interactive section menu in site-brief idea-bank.md, never the same move twice in a row, and list it per section in DNA.md "Section plan". The per-screen budget still holds: rich across the page, one hero, one text and one card effect in view.
 - At least one component rebuilt from each kept reference (build-site rule 13).
 - A motion library installed and used: `motion` or GSAP, one, named in DNA.md.
 - No page-wide Pause motion control. Ambient motion follows scroll or input, or settles within 5 s; the one video carries its own pause in its frame; reduced motion stops everything (WCAG 2.2.2, motion.md, "Reduced motion and the 5 second rule").

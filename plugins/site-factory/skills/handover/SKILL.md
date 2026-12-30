@@ -25,7 +25,7 @@ Handovers fail when ownership was set up wrong at the start. So this skill has a
 - The owner is not a lawyer and neither is this skill. The contract is the owner's; this skill supplies the inventory and the artefacts the contract refers to.
 
 ## Point 1. Intake (runs inside new-site, at the build step "Intake")
-Add to the intake, for client sites only: the client's legal business name, the person who will own the accounts and their email, whether a domain exists and where it is registered, whether the client will create a GitHub organisation and invite the owner (the default, see the GitHub rule above), and which of hosting, email sending, booking and analytics the client already has. Create OWNERSHIP.md from the template and fill the first rows. Show the owner the list in "The owner's own tasks" below, so they know what is theirs from the start.
+Add to the intake's round 2 (new-site "Round 2", asked at the Build STOP), for client sites only: the client's legal business name, the person who will own the accounts and their email, whether a domain exists and where it is registered, whether the client will create a GitHub organisation and invite the owner (the default, see the GitHub rule above), and which of hosting, email sending, booking and analytics the client already has. Create OWNERSHIP.md from the template and fill the first rows. Show the owner the list in "The owner's own tasks" below, so they know what is theirs from the start.
 
 Add to BRIEF.md "Still owed by the owner": "Set the security headers at the host for this site (secure gate 10): Content-Security-Policy, Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, frame protection." Static exports cannot send headers themselves, so this is the owner's task on every client site, checked live at launch.
 
@@ -70,7 +70,7 @@ HANDOVER.md, brought fully up to date, is the handover pack: export it as a PDF 
 
 ## The owner's own tasks
 The factory never does these: they need the owner's or the client's accounts, money or words. Show this list at intake and carry each open item in BRIEF.md "Still owed by the owner".
-1. **Intake:** collect the client's legal business name, the account owner's name and email, the domain registrar, and existing hosting, email sending, booking and analytics. Ask the client to create a free GitHub organisation in the business's name and invite the owner.
+1. **Intake:** create OWNERSHIP.md and HANDOVER.md at intake with every unknown TO CONFIRM; the questions themselves are asked in the intake's round 2 (new-site "Round 2", at the Build STOP, once the owner has seen the site). Collect the client's legal business name, the account owner's name and email, the domain registrar, and existing hosting, email sending, booking and analytics. Ask the client to create a free GitHub organisation in the business's name and invite the owner.
 2. **Before build:** get the client's answers on anything marked TO CONFIRM (facts, conflicts, photos, booking widget code). Approve each STOP in the session.
 3. **Before the first push:** approve it in the session (with the optional push gate on, by the exact words "push approved"). Nothing is uploaded before that.
 4. **Before launch:** have the client create hosting on a commercial plan, the form service, analytics, Search Console and Bing Webmaster in their own name, and add the owner as a member. Set the security headers at the host (secure gate 10). Get the client's written sign-off on the copy and the final site.

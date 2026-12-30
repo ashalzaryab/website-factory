@@ -15,6 +15,7 @@ Owner's answers from intake, in the owner's words. Later sessions read this firs
 - **Theme, domain, deadline:** 
 - **Tone and brand words (and what it must never feel like):** 
 - **Audience and playfulness (adults, families or children; professional, warm or playful):** 
+- **Media route (per slot: real photos, OpenAI, Higgsfield, made in code, licensed stock; intake 5b):** 
 
 ## What the site has to do (intake Q1 to Q8, client's words)
 - **Q1 One campaign or offer, or the whole business:** 

@@ -4,6 +4,19 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.2.0]
+### Changed
+- Images, keyframes and animation follow the media choice you make at intake (your photos, OpenAI, Higgsfield, made in code, or licensed stock), asked as its own question and recorded in the brief. Nothing is generated, drawn or animated before you answer, an installed tool you did not choose is never used, and when the chosen route is not set up Claude stops and tells you how, instead of quietly drawing in code. Higgsfield's connector now works as a route as well as its command-line tool.
+- Richer pages: at least 12 components, 6 of them interactive, and no static section. Every section, the footer included, gets something to do or a staged animation, picked from a new menu of interactive section ideas. The design reviewer checks it.
+- Colours and fonts are chosen from pictures: three palette and type options, each shown on a sample section at desktop and phone size, before the three hero options. The hero options then use your pick.
+- Intake comes in two rounds: only what the build needs first, and the rest (domain, Business Profile, missing facts, handover details) after you have seen the built site.
+
+### Fixed
+- Tools: updated minimatch to clear two security advisories in the Lighthouse dependency tree.
+
+### Added
+- An example scorecard from the pottery studio trial, linked from the README.
+
 ## [1.1.2]
 ### Changed
 - How playful a site looks is now the user's choice, not a built-in rule. Intake question 9 asks who the site is for (adults, families or children) and whether it should look professional, warm or playful. A playful or children's site may use rounder figures, smiles and bouncier motion; the craft rules (shading, grain, clean drawing) still apply to every site. The premium check takes `--playful` for such sites.
