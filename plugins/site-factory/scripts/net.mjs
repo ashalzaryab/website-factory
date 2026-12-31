@@ -87,6 +87,11 @@ const decoders = { gzip: (b) => zlib.gunzipSync(b, cap), "x-gzip": (b) => zlib.g
 // One http(s) request to a public address, redirects not followed. Headers the network layer owns (host, length,
 // encoding, connection) are set here; the body comes back decoded, set-cookie lines joined by newlines (the form
 // Playwright's route.fulfill expects). Throws on a refused address, a network error, 30 s without data, 60 s in all, or a body over 200 MB (received or decoded).
+// The method for the next hop of a redirect, as browsers do it (Fetch standard): 303 turns anything but HEAD into GET,
+// 301 and 302 turn POST into GET, 307 and 308 keep the method and body. A GET carries no body.
+export const redirectMethod = (status, method) =>
+  (status === 303 && method !== "HEAD") || ((status === 301 || status === 302) && method === "POST") ? "GET" : method;
+
 export async function fetchPinned(url, { method = "GET", headers = {}, body } = {}) {
   const why = await publicUrlProblem(url);
   if (why) throw Object.assign(new Error(`refused: ${why}`), { code: "EPRIVATE" });

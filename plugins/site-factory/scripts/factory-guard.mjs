@@ -146,6 +146,9 @@ if (tool === "Bash") {
       `the factory in another session right now, the change may be theirs: say so.`;
     const unverified = [];
     const dirs = factoryDirs(ws);
+    // No record and the session started outside a site: the before-hook ran at the workspace root, where no record is
+    // due, and the command then moved into a site (cd). Nothing to compare, and nothing went wrong.
+    if (!before && !inSite(process.env.CLAUDE_PROJECT_DIR)) process.exit(0);
     if (!before || typeof before !== "object") { if (dirs.length) unverified.push("the guard's record from before the command is missing or damaged"); before = null; }
     // Every folder at once (each one's git calls already run together).
     const afters = before ? await Promise.all(dirs.map(state)) : [];

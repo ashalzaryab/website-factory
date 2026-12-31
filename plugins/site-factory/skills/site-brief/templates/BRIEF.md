@@ -12,7 +12,7 @@ Owner's answers from intake, in the owner's words. Later sessions read this firs
 - **Real proof available now (with sources):** 
 - **Reference sites the owner likes, and why:** 
 - **Current or old website (address; content pulled into OLD-SITE.md):** 
-- **Theme, domain, deadline:** 
+- **Theme and deadline (the domain is asked in intake round 2):** 
 - **Tone and brand words (and what it must never feel like):** 
 - **Audience and playfulness (adults, families or children; professional, warm or playful):** 
 - **Media route (per slot: real photos, OpenAI, Higgsfield, made in code, licensed stock; intake 5b):** 

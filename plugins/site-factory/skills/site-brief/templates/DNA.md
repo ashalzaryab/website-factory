@@ -59,6 +59,7 @@ State table (every input in mascot.config.ts; only Idle has no trigger)
 - Three openers, each with its STORY.md objection row or section:
 
 ## Tokens
+Three candidate sets (A, B, C) with every line below until the palette and type board STOP (site-brief Step 5); after the owner's pick, only the picked set stays.
 - Palette (OKLCH, by role): surface, surface-2, ink, ink-muted, accent, accent-ink, line
 - One accent. Contrast checked for body text, text on the accent, and the accent as a graphic on the surface (3:1, WCAG 1.4.11; light yellows and oranges fail it).
 - Third colour (references/colour.md): hex and OKLCH per theme, tokens --third, --third-text, --third-soft, --on-third, colour-check.mjs output. Story job: "The third colour marks ___". Beat plan, screen by screen: section, the third-colour element, its share of area.

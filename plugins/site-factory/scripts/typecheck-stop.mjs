@@ -50,14 +50,14 @@ if (newest(site) <= last) process.exit(0);
 // or cleaned site fails tsc on code that is correct, so generate them first when they are missing.
 const next = path.join(site, "node_modules", "next", "dist", "bin", "next");
 if (fs.existsSync(next) && !fs.existsSync(path.join(site, ".next", "types"))) {
-  try { execFileSync(process.execPath, [next, "typegen"], { cwd: site, stdio: "ignore", timeout: 120000 }); } catch {}
+  try { execFileSync(process.execPath, [next, "typegen"], { cwd: site, stdio: "ignore", timeout: 25000 }); } catch {}
 }
 
 try {
   execFileSync(process.execPath, [tsc, "--noEmit", "-p", site], {
     cwd: site,
     stdio: ["ignore", "pipe", "pipe"],
-    timeout: 150000,
+    timeout: 145000, // with typegen's 25 s this stays under the hook's 180 s limit (hooks.json), so the check is never killed silently
   });
   fs.writeFileSync(stamp, String(Date.now()));
   try {

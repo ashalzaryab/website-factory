@@ -13,7 +13,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { publicUrlProblem, isLocalUrl, fetchPinned } from "./net.mjs";
+import { publicUrlProblem, isLocalUrl, fetchPinned, redirectMethod } from "./net.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Installed plugins run from a cache copy without node_modules, so setup.mjs records where it installed the
@@ -96,12 +96,12 @@ export async function gotoSafe(page, url, opts) {
     await ctx.route("**/*", async (route) => {
       const req = route.request();
       if (fromPreview(ctx, req) && ownSite(ctx, req.url())) return route.continue();
-      let u = req.url();
+      let u = req.url(), method = req.method(), body = req.postDataBuffer(), headers = req.headers();
       try {
         for (let hop = 0; hop < 6; hop++) {
           if (await publicUrlProblem(u)) return route.abort("blockedbyclient");
           const cookie = (await ctx.cookies(u)).map((c) => `${c.name}=${c.value}`).join("; ");
-          const r = await fetchPinned(u, { method: req.method(), headers: { ...req.headers(), ...(cookie ? { cookie } : {}) }, body: req.postDataBuffer() });
+          const r = await fetchPinned(u, { method, headers: { ...headers, ...(cookie ? { cookie } : {}) }, body });
           const loc = r.status >= 300 && r.status < 400 && r.headers.location;
           if (!loc) return route.fulfill({ status: r.status, headers: r.headers, body: r.body });
           const to = new URL(loc, u).href;
@@ -110,6 +110,8 @@ export async function gotoSafe(page, url, opts) {
           if (owner && pending.has) { pending.set(owner, to); return route.fulfill({ status: 200, contentType: "text/html", body: "" }); }
           if (new URL(to).protocol !== new URL(req.url()).protocol) return route.abort("blockedbyclient");
           u = to;
+          const next = redirectMethod(r.status, method);
+          if (next !== method) { method = next; body = undefined; headers = Object.fromEntries(Object.entries(headers).filter(([k]) => !/^content-(type|length)$/i.test(k))); }
         }
         return route.abort("blockedbyclient");
       } catch { try { await route.abort("failed"); } catch {} }

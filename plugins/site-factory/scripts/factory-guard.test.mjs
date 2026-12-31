@@ -293,6 +293,11 @@ cases.push(["second of two identical commands", rhook("PostToolUse", "ls", { too
 const nopre = rhook("PostToolUse", "ls", { tool_use_id: "t-never-seen" });
 cases.push(["missing record reported as unverifiable", nopre.status, 2]);
 cases.push(["missing record message says could not verify", /could not verify/.test(nopre.stderr) ? 1 : 0, 1]);
+// A session started at the workspace root whose command cds into a site: the before-hook ran at the root (no record
+// due there), so the after-hook in the site must not cry "could not verify".
+rhook("PreToolUse", "cd own/s && ls", { cwd: rws, tool_use_id: "t-root-cd" }, { CLAUDE_PROJECT_DIR: rws });
+const rootCd = rhook("PostToolUse", "cd own/s && ls", { tool_use_id: "t-root-cd" }, { CLAUDE_PROJECT_DIR: rws });
+cases.push(["root session cd into a site: no false alarm", rootCd.status, 0]);
 // git missing (or failing) while taking the snapshot: reported as unverifiable after the command.
 rhook("PreToolUse", "ls", { tool_use_id: "t-nogit" }, { PATH: path.join(rws, "no-bin") });
 const nogit = rhook("PostToolUse", "ls", { tool_use_id: "t-nogit" });

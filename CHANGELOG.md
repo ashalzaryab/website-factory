@@ -3,6 +3,15 @@
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- The factory guard no longer reports "could not verify" when a session started at the workspace root runs a command that moves into a site folder.
+- The end-of-turn type check now fits inside the hook's time limit, so a slow first run is no longer cut off without a result.
+- The browser's network fence follows redirects the way browsers do: a form post answered with a 303 (or a 301 or 302) continues as a plain page load instead of posting again.
+- The palette is no longer settled before the colour and font board: the story step now keeps three candidate sets until you pick one, and the direction sample is checked against the planned component count instead of being stuffed with all of it.
+- Building the public copy now takes its public-only files from the last commit only.
+
+### Added
+- Tests for the brief gate and the colour checker.
 
 ## [1.2.0]
 ### Changed
