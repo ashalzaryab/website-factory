@@ -13,7 +13,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { publicUrlProblem, isLocalUrl, fetchPinned, redirectMethod } from "./net.mjs";
+import { publicUrlProblem, isLocalUrl, fetchPinned, redirectMethod, nextHopHeaders } from "./net.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Installed plugins run from a cache copy without node_modules, so setup.mjs records where it installed the
@@ -109,9 +109,10 @@ export async function gotoSafe(page, url, opts) {
           // An empty page, not an abort: an abort loads Chrome's error page, which would interrupt the next goto.
           if (owner && pending.has) { pending.set(owner, to); return route.fulfill({ status: 200, contentType: "text/html", body: "" }); }
           if (new URL(to).protocol !== new URL(req.url()).protocol) return route.abort("blockedbyclient");
-          u = to;
           const next = redirectMethod(r.status, method);
-          if (next !== method) { method = next; body = undefined; headers = Object.fromEntries(Object.entries(headers).filter(([k]) => !/^content-(type|length)$/i.test(k))); }
+          headers = nextHopHeaders(headers, u, to, next !== method);
+          if (next !== method) { method = next; body = undefined; }
+          u = to;
         }
         return route.abort("blockedbyclient");
       } catch { try { await route.abort("failed"); } catch {} }

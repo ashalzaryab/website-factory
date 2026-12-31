@@ -92,6 +92,16 @@ const decoders = { gzip: (b) => zlib.gunzipSync(b, cap), "x-gzip": (b) => zlib.g
 export const redirectMethod = (status, method) =>
   (status === 303 && method !== "HEAD") || ((status === 301 || status === 302) && method === "POST") ? "GET" : method;
 
+// Headers for the next hop of a redirect: the cookie is always rebuilt from the browser's jar for the new address,
+// authorization never crosses to another site (as browsers do), and a switch to GET drops the body's headers.
+export function nextHopHeaders(headers, from, to, methodChanged) {
+  const cross = new URL(from).origin !== new URL(to).origin;
+  return Object.fromEntries(Object.entries(headers).filter(([k]) => {
+    const n = k.toLowerCase();
+    return n !== "cookie" && !(cross && /^(proxy-)?authorization$/.test(n)) && !(methodChanged && /^content-(type|length)$/.test(n));
+  }));
+}
+
 export async function fetchPinned(url, { method = "GET", headers = {}, body } = {}) {
   const why = await publicUrlProblem(url);
   if (why) throw Object.assign(new Error(`refused: ${why}`), { code: "EPRIVATE" });

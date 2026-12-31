@@ -9,7 +9,7 @@ await new Promise((r) => srv.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${srv.address().port}`;
 process.env.SITE_FACTORY_TEST_PUBLIC_ORIGINS = `${base},http://rebind.test:${srv.address().port}`;
 process.env.SITE_FACTORY_TEST_HOSTS = "rebind.test=127.0.0.1"; // .test never resolves for real: no DNS needed, none used
-const { isPrivateIp, isLocalUrl, publicUrlProblem, fetchPinned, safeLookup, redirectMethod } = await import("./net.mjs");
+const { isPrivateIp, isLocalUrl, publicUrlProblem, fetchPinned, safeLookup, redirectMethod, nextHopHeaders } = await import("./net.mjs");
 
 let failed = 0, total = 0;
 const expect = (name, got, want) => { total++; if (got !== want) { failed++; console.log(`FAIL ${name}: want ${want} got ${got}`); } };
@@ -44,6 +44,14 @@ expect("safeLookup: localhost refused", await new Promise((res) => safeLookup("l
 // Redirects as browsers follow them: 303 always becomes GET (HEAD stays HEAD), 301 and 302 turn a POST into GET, 307 and 308 keep it.
 for (const [status, method, want] of [[303, "POST", "GET"], [303, "PUT", "GET"], [303, "HEAD", "HEAD"], [302, "POST", "GET"], [301, "POST", "GET"], [302, "PUT", "PUT"], [307, "POST", "POST"], [308, "POST", "POST"], [302, "GET", "GET"]])
   expect(`redirect ${status} after ${method}`, redirectMethod(status, method), want);
+// Headers for the next hop: credentials never cross to another site, a method change drops the body headers.
+{
+  const h = { cookie: "s=1", authorization: "Bearer x", "proxy-authorization": "p", "content-type": "text/plain", "content-length": "3", accept: "*/*" };
+  const keys = (o) => Object.keys(o).sort().join(",");
+  expect("cross-site hop drops credentials", keys(nextHopHeaders(h, "https://a.example/x", "https://b.example/y", false)), "accept,content-length,content-type");
+  expect("same-site hop keeps authorization, cookie rebuilt", keys(nextHopHeaders(h, "https://a.example/x", "https://a.example/y", false)), "accept,authorization,content-length,content-type,proxy-authorization");
+  expect("method change drops body headers", keys(nextHopHeaders(h, "https://a.example/x", "https://a.example/y", true)), "accept,authorization,proxy-authorization");
+}
 srv.close();
 console.log(failed ? `${failed} failed` : `all ${total} passed`);
 process.exit(failed ? 1 : 0);
