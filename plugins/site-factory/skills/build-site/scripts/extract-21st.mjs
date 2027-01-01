@@ -14,7 +14,7 @@
 //   node extract-21st.mjs get <author>/<name> <out-dir>
 // Returns: exit 0 with the printed list or slice; exit 1 when the page or demo is missing or nothing could be
 //   cut. Works with no 21st.dev account (public pages only). Every licence is extracted; anything not MIT,
-//   Apache-2.0, BSD or ISC is marked "study only" (read it, then rebuild from scratch; never paste).
+//   Apache-2.0, BSD or ISC is marked "study only" (study its behaviour in the demo and rebuild from that; do not read or port its code).
 //   Also writes <name>.css with the @keyframes and .animate-* rules the component uses.
 // DO NOT USE FOR: anything behind a login (this reads public pages only); other component sites; pasting
 //   a component without porting it (the slice is compiled code, never shipped as is).
@@ -53,8 +53,15 @@ if (cmd === "get" && a && b) {
   // The page lists each dependency as a link to its npm page.
   const deps = [...new Set([...page.matchAll(/<a href="https:\/\/www\.npmjs\.com\/package\/([@a-z0-9/._-]+)"/gi)].map((m) => m[1]))].slice(0, 20);
   const permissive = /^(mit|apache-2\.0|apache|bsd.*|isc)$/.test(licence);
-  console.log(`${title}\nlicence: ${licence}${permissive ? "" : "  STUDY ONLY: read it, then rebuild from scratch; never paste (remix code rule)"}\ndemo: ${demo || "NOT FOUND"}${upstream ? `\noriginal library: ${upstream}` : ""}\n${desc}`);
+  console.log(`${title}\nlicence: ${licence}${permissive ? "" : "  STUDY ONLY: study the demo's behaviour and rebuild from that; do not read or port this code (remix code rule)"}\ndemo: ${demo || "NOT FOUND"}${upstream ? `\noriginal library: ${upstream}` : ""}\n${desc}`);
   if (!demo) { console.error("no public demo found for this component"); process.exit(1); }
+  if (!permissive) {
+    // Not an open licence: no code is saved; the demo is studied in the browser pane instead.
+    fs.mkdirSync(b, { recursive: true });
+    fs.writeFileSync(path.join(b, `${name}.meta.json`), JSON.stringify({ title, author, name, licence, use: "study only", demo, upstream: upstream || null, dependencies: deps }, null, 2));
+    console.log(`\nwrote ${path.join(b, `${name}.meta.json`)} only (no code saved: licence "${licence}"). Open the demo in the browser pane and measure its behaviour.`);
+    process.exit(0);
+  }
   const bundle = await get(demo);
   fs.mkdirSync(b, { recursive: true });
   fs.writeFileSync(path.join(b, `${name}.demo.html`), bundle);

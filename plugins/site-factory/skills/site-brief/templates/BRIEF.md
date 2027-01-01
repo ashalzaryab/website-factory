@@ -29,6 +29,7 @@ Owner's answers from intake, in the owner's words. Later sessions read this firs
 
 ## Site type (written by admin-gate; owner STOP before SEARCH.md)
 - **Shape:** landing / marketing site / content site
+- **Route (short only for a landing page at tier A, the owner's choice at this STOP; build skill "Short route"):** normal / short
 - **Tier:** A / B / C / C+ / D
 - **Reasoning (which answers decided it, and any tier D trigger that fired):** 
 - **Bot type (none, PART B scripted FAQ, PART C model-backed; PART C makes the site at least tier C):** 

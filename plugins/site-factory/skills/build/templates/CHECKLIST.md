@@ -15,7 +15,7 @@ A row is complete only when its ideas passed `<plugin>/skills/verify-site/script
 | 5 | References from the intake answers, REFERENCES.md | todo | | | | |
 | 6 | Peer gap into the plan | todo | | | | |
 | 7 | Story and DNA: STORY.md, DNA.md completed (concept confirmed, mascot and bot designed when wanted), ledger check, search brief coverage (search Part 2) | todo | | | | |
-| 8 | Direction: palette and type board of three sets shown as pictures (STOP), menu of three directions shown as hero pictures at 1440 and 375 (STOP), one built plus one video, keyframe stills approved (STOP), direction locks | todo | | | | |
+| 8 | Direction: palette and type board of three sets shown as pictures (STOP), menu of three directions shown as hero pictures at 1440 and 375 (STOP), one built plus one video, keyframe stills approved (STOP), direction locks, component board approved (STOP, docs/components/BOARD.md, DNA.md "Component list approved") | todo | | | | |
 | 9 | Conversational features (mascot, FAQ bot, chatbot; "none" if not wanted; STOP for knowledge.md sign-off (PART C only); the bot type was decided at Site type) | todo | | | | |
 | 10 | Admin plan: task list and permission matrix in docs/ADMIN.md (tiers B, C, C+; "skipped: tier A" otherwise; STOP: owner approves) | todo | | | | |
 | 11 | Build section by section (admin per its route: admin-sanity.md or admin-standard.md, accounts per customer-accounts.md) (STOP: owner reviews the built page) | todo | | | | |
@@ -23,7 +23,7 @@ A row is complete only when its ideas passed `<plugin>/skills/verify-site/script
 | 13 | Scorecard (docs/SCORECARD.md) | todo | | | | |
 | 14 | Enrich: STOP, owner reviews scorecard; enrich if needed | todo | | | | |
 | 15 | Fix loop (max three rounds) | todo | | | | |
-| 16 | Side by side: STOP, against REFERENCES.md, owner approves | todo | | | | |
+| 16 | Side by side: removal pass (docs/REMOVAL.md) and people test (docs/PEOPLE-TEST.md), then STOP, against REFERENCES.md, owner approves | todo | | | | |
 | 17 | Secure: gates 1 to 20 (18 only with a model-backed chat, 19 only at tier C+, 20 at tiers B, C, C+) | todo | | | | |
 | 18 | Copy sign-off: STOP, owner and client sign off all copy (docs/CONTENT.md "Sign-off"), every page's brief covered (search Part 2 check) | todo | | | | |
 | 19 | Optimise: speed and technical search pass, what-ranks re-check (search Part 3), docs/OPTIMIZE.md (STOP on the new gaps) | todo | | | | |

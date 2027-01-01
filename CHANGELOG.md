@@ -3,6 +3,13 @@
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Changed
+- Components are approved before they are built. Right after the direction locks, Claude shows a component board: each section, the visitor moment it serves, the component, its source and licence, and a picture of the source. You cross out what you don't want. Further site code stays blocked until you approve it.
+- One command searches many component libraries at once (Magic UI, Aceternity, React Bits, Motion Primitives, Cult UI, Animate UI, Kokonut UI and Tailark), before the 21st.dev pass.
+- Sources with an open licence come first, and every component's licence is recorded. Code with no licence or a closed licence is studied for its behaviour only, never rewritten from its source, and the 21st.dev tool no longer saves such code.
+- Before side by side, a removal pass cuts every section or effect whose removal makes nothing worse. Three people who did not build the site then try its main task on a phone, and the site goes back for fixes if two of them can't finish it. Any cut is re-checked.
+- One-page sites can take a short route: 2 to 3 references, the peer-gap step folded into them, and no chat or admin steps unless asked for. Every check, floor and approval still runs.
+
 ### Fixed
 - The factory guard no longer reports "could not verify" when a session started at the workspace root runs a command that moves into a site folder.
 - The end-of-turn type check now fits inside the hook's time limit, so a slow first run is no longer cut off without a result.

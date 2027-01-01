@@ -109,8 +109,8 @@ For every chart, diagram, picker, quiz, stepper or process section, before any c
 | 1 | | | | | |
 
 ## Component search log (build-site fresh-components.md: at least half of the page's components are found fresh here and appear on no earlier site)
-| Component | Section job | Search that found it | Source URL | Built from scratch, or copied (licence) | Build sheet and side by side | New to LEDGER.md (yes or no) |
-|---|---|---|---|---|---|---|
+| Component | Section job | Search that found it | Source URL | Source licence (MIT, Apache-2.0, BSD, ISC, other, none) | Built from scratch, or copied | Build sheet and side by side | New to LEDGER.md (yes or no) |
+|---|---|---|---|---|---|---|---|
 
 ## Lessons check (factory/LESSONS.md, one line per item; site-brief references/approved-sites.md)
 | Lesson | How this site meets it, or why it does not apply |

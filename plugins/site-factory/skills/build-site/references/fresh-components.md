@@ -1,6 +1,6 @@
 # Fresh components: find them anywhere, build them from scratch
 
-Every site gets components no earlier site used, never the same 6 to 10 on every site. The method: find a component anywhere on the web, study how it works, and write it from scratch in this site's own code. Code written from scratch is the site's own, so the source's licence is not a filter: any component on any site may be studied (remix SKILL "Code: study it, then create from scratch"). The catalog (05-catalog.md) is the fallback and the record of known problems, not the menu.
+Every site gets components no earlier site used, never the same 6 to 10 on every site. The method: find a component anywhere on the web, study how it works, and write it from scratch in this site's own code. Prefer sources under an open licence (MIT, Apache-2.0, BSD, ISC): their code may be read closely and adapted. A source with no licence or a closed one may be studied only for what it does (its behaviour, measured from the page), never its code: a close rewrite of someone else's code can still copy it. "MIT plus Commons Clause" (React Bits) and any other added condition counts as closed here. Record every source's licence in the Component search log (remix SKILL "Code: study it, then create from scratch"). The catalog (05-catalog.md) is the fallback and the record of known problems, not the menu.
 
 ## When
 - **Direction** (site-brief Step 5, input 3): the hero, the signature piece and one component per kept reference.
@@ -13,17 +13,17 @@ Every site gets components no earlier site used, never the same 6 to 10 on every
 
 ## 1. Search wide, per section job
 For each STORY.md section, write its job in one line ("show the three steps of an order", "prove the bakes are made fresh"), then search for how the best sites do that job:
-- **Component libraries:** 21st.dev (05-catalog section 5f lists categories by section job), React Bits, Motion Primitives, Cult UI, Aceternity, Magic UI and the rest in registries-extra.md.
+- **Component libraries:** one search across the shadcn-compatible libraries, `npx shadcn@4.24.1 search @magicui @aceternity @react-bits @motion-primitives @cult-ui @animate-ui @kokonutui @tailark -q "<job word>" -l 20` (05-catalog section 5f), then 21st.dev (section 5f lists categories by section job), React Bits, Motion Primitives, Cult UI, Aceternity, Magic UI and the rest in registries-extra.md.
 - **Award and showcase sites:** Awwwards, FWA, Godly, Lapa Ninja, SiteInspire, Codrops demos, CodePen, Dribbble motion shots.
 - **Code:** GitHub ("<effect> react", "<interaction> framer motion", "<concept word> scroll animation"), npm.
 - **Real product sites** in and outside the client's industry: the reference sites in REFERENCES.md and any site with an interaction that serves the same job.
-Shortlist at most three per section, judged on: it serves the section's story beat and the DNA concept; it fits the per-screen budget (one hero, one text, one card effect); it is not on an earlier site in LEDGER.md; it can be built on the site's motion engine; nothing in it is dead UI.
+Shortlist at most three per section, open-licensed sources first, judged on: it serves the section's story beat and the DNA concept; it fits the per-screen budget (one hero, one text, one card effect); it is not on an earlier site in LEDGER.md; it can be built on the site's motion engine; nothing in it is dead UI.
 
 ## 2. Study it
 Open the source in the browser pane at 1440 and 375 and write a short build sheet in `docs/components/<name>.md`:
 - What it does, in states: at rest, on enter, on scroll, on hover or focus, on click, on touch, under reduced motion.
 - Measurements, not impressions: sizes, spacing, durations and easing (sample transforms over time, as remix references/measuring.md does), what pins and for how long, the structure of the DOM.
-- How it works underneath: read its public code if it helps (page source, devtools, a public repo or demo). Reading is allowed from any public source; logging in with someone else's account, bypassing a paywall or a copy guard is not.
+- How it works underneath: read its code only when its licence is open (MIT, Apache-2.0, BSD, ISC); otherwise work from the behaviour you measured. Write the licence at the top of the build sheet. Never log in with someone else's account or bypass a paywall or a copy guard.
 - Screenshots of the source in `docs/components/<name>-source-*.png`.
 
 ## 3. Build it from scratch
