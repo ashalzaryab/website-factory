@@ -93,11 +93,24 @@ The plugin's own scripts are covered by over 500 automated checks in 24 test sui
 - Optional, used when installed: the security-guidance plugin, a Context7 MCP server (current library docs), a Playwright MCP server (the pinned scripts are used when it is absent).
 
 ## Install
-In Claude Code, add the marketplace and install the plugin:
+In Claude Code, run these two commands one at a time. Paste the first, press Enter and let it finish before pasting the second: pasted together, they arrive as a single message and the install fails.
 
-```
-/plugin marketplace add ashalzaryab/website-factory
-/plugin install site-factory@site-factory
+1. Add the marketplace:
+
+   ```
+   /plugin marketplace add ashalzaryab/website-factory
+   ```
+
+2. Install the plugin:
+
+   ```
+   /plugin install site-factory@site-factory
+   ```
+
+Or, from a terminal (outside Claude Code), one command adds the marketplace and installs the plugin. It needs a recent Claude Code; if the command reports an unknown option, use the two steps above.
+
+```bash
+claude plugin install site-factory --marketplace ashalzaryab/website-factory
 ```
 
 Then make an empty folder that will hold your sites, open Claude Code in it and type:

@@ -3,7 +3,7 @@
 Plain-language version of the pipeline. The rules agents follow live in `plugins/site-factory/skills/build/SKILL.md`; if this guide and that file ever disagree, the skill file wins.
 
 ## Start
-1. Once: in Claude Code, type `/plugin marketplace add ashalzaryab/website-factory`, then `/plugin install site-factory@site-factory`. Make an empty folder for your sites (the workspace), open Claude Code in it and type `/site-factory:setup`. Setup installs the browser tools, creates your `factory/` folder and adds the workspace rules as `CLAUDE.md`.
+1. Once: in Claude Code, type `/plugin marketplace add ashalzaryab/website-factory` and press Enter; when it has finished, type `/plugin install site-factory@site-factory` and press Enter. Run them one at a time: pasted together, they arrive as one message and the install fails. Make an empty folder for your sites (the workspace), open Claude Code in it and type `/site-factory:setup`. Setup installs the browser tools, creates your `factory/` folder and adds the workspace rules as `CLAUDE.md`.
 2. New site: open a new Claude Code session in the workspace folder. Once the intake creates the site's folder, the session moves into it and stays there. Existing site: open the session inside that site's folder.
 3. New site: type `/site-factory:new-site <working name>` (for example `/site-factory:new-site bright-dental`). It first checks the session is in the right place, the plugin is up to date and the folder is free (if the plugin was updated it asks you to restart and type it again), then runs the intake and carries on through every step, keeping `CHECKLIST.md`. Existing site, or to resume: open the session inside the site folder and type `/site-factory:build`.
 

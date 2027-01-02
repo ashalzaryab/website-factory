@@ -2,6 +2,10 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+### Fixed
+- Install instructions: the two install commands are now separate steps, run one at a time, because pasting both into Claude Code at once sends them as one message and fails. A single terminal command that does both is added, and the plugin's own README shows the same two steps.
+
 ## [1.3.0]
 ### Changed
 - Components are approved before they are built. Right after the direction locks, Claude shows a component board: each section, the visitor moment it serves, the component, its source and licence, and a picture of the source. You cross out what you don't want. Further site code stays blocked until you approve it.

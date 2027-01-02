@@ -2,7 +2,7 @@
 
 Website Factory turns Claude Code into a website studio. It takes a business from the first intake question to launch and handover: a search plan from real search research, a story and design DNA unique to each business, three directions shown as pictures with one locked, the build, browser verification at five screen sizes, up to 20 security gates, speed and search work, and a handover pack in the client's name. A ledger of every earlier site keeps each new one original, and five reviewer agents check the work.
 
-Install it in Claude Code with `/plugin install site-factory --marketplace ashalzaryab/website-factory`, then open Claude Code in an empty folder for your sites and type `/site-factory:setup`.
+Install it in Claude Code in two steps, one at a time: `/plugin marketplace add ashalzaryab/website-factory`, then `/plugin install site-factory@site-factory`. Then open Claude Code in an empty folder for your sites and type `/site-factory:setup`.
 
 Start a site with `/site-factory:new-site <name>` from your workspace folder; resume one with `/site-factory:build` inside its folder. Installation, requirements and the full guide are in the README at the repository root and in `docs/HOW-TO-START-A-SITE.md`.
 
